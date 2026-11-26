@@ -312,7 +312,7 @@ tr.lock td{color:var(--ink3)}
   </div>
   <div class="grp" id="grp0">메인</div>
   <ul class="nav" id="navMain"></ul>
-  <div style="padding:10px 12px 0;margin-top:auto"><div id="userBox" class="hide"></div><button class="modebtn" id="modeBtn" onclick="toggleMode()"></button></div>
+  <div style="padding:10px 12px 0;margin-top:auto"><div id="userBox" class="hide"></div><a class="modebtn" href="../ledger/" style="display:block;text-align:center;text-decoration:none;margin-bottom:6px">📒 가계부 열기</a><button class="modebtn" id="modeBtn" onclick="toggleMode()"></button></div>
   <div class="side-foot" id="foot" onclick="footTap()" style="margin-top:8px">© 혜마켓라이브 · HAVE A GOODDAY ♡<br>v6.0 · 예상 세액은 참고용이에요</div>
 </aside>
 
@@ -1005,7 +1005,7 @@ function afterLogin(user){ SBUSER=user;
     ME=m; ROLE=m.role; MYMENUS=m.role==='owner'?null:(m.menus||[]); $('lgPw').value=''; $('lgPw2').value='';
     LS_KEY='hyeTaxHub_sb_'+user.id; S={settings:defSettings(),months:{}}; loadLocal(); hideLogin(); renderUserBox(); buildNav();
     var first=CUR; if(!canSee(viewOf(first))){ first=firstAllowed(); } go(first);
-    DB=makeSbDB(); UID='biz'; AS=makeSbAssets(); renderImgRow(); refreshAssetUsage(); subscribeCloud(); }); }
+    DB=makeSbDB(); UID='biz'; AS=makeSbAssets(); renderImgRow(); refreshAssetUsage(); subscribeCloud(); ledgerStart(); }); }
 function firstAllowed(){ var order=['dash','sales','buys','tx','settle','pay','vat-sum','pl','inc','inv','sched','margin','io']; for(var i=0;i<order.length;i++) if(canSee(viewOf(order[i]))) return order[i]; return 'dash'; }
 function logout(){ ask('로그아웃할까요?',function(){ SB.auth.signOut().then(function(){ try{ localStorage.removeItem(LS_KEY); }catch(e){} location.reload(); }); }); }
 function renderUserBox(){ var el=$('userBox'); if(!el) return; if(!SB_MODE||!ME){ el.className='hide'; return; }
@@ -1047,22 +1047,42 @@ function delMember(lid){ ask(lid+' 직원 계정을 삭제할까요? 입력한 �
 var TYPES=['sales','buys','tx','pays'], CHUNK_BYTES=150000, SEEN={}, LASTW={}, LOCAL_STATE='ok', LOCAL_BYTES=0, AS_USAGE=null;
 function bsize(str){ return unescape(encodeURIComponent(str)).length; }
 function saveLocal(){
-  var js=JSON.stringify(S);
+  var js=JSON.stringify(sNoLedger());
   try{ localStorage.setItem(LS_KEY,js); LOCAL_STATE='ok'; LOCAL_BYTES=bsize(js); return; }catch(e){}
   // 기기 저장소가 꽉 차면 최근 13개월만 보관 (클라우드에는 전체가 그대로 있어요)
   try{ var ks=keysSorted(), keep={}, cut=ks.length-13, m={}; for(var i=Math.max(0,cut);i<ks.length;i++) m[ks[i]]=S.months[ks[i]];
-    var js2=JSON.stringify({settings:S.settings,months:m}); localStorage.setItem(LS_KEY,js2); LOCAL_STATE='partial'; LOCAL_BYTES=bsize(js2); }
+    var js2=JSON.stringify({settings:S.settings,months:mNoLedger(m)}); localStorage.setItem(LS_KEY,js2); LOCAL_STATE='partial'; LOCAL_BYTES=bsize(js2); }
   catch(e2){ LOCAL_STATE='fail'; }
 }
 function loadLocal(){ try{ var raw=localStorage.getItem(LS_KEY); if(raw){ LOCAL_BYTES=bsize(raw); var o=JSON.parse(raw); if(o&&o.settings){ S.months=o.months||{}; S.settings=mergeSet(o.settings); for(var k in S.months) if(S.months.hasOwnProperty(k)) monthObj(k); } } }catch(e){} }
 function mergeSet(o){ var d=defSettings(),k; for(k in o){ if(o.hasOwnProperty(k)) d[k]=o[k]; } if(!d.openBal) d.openBal={}; if(!d.vatHist) d.vatHist=[]; return d; }
+/* ---------- 판매허브 가계부 연동: 가계부(ledger) 내역을 세무 계산에 포함 (읽기 전용) ---------- */
+var LEDGER={rows:[],loaded:false,chan:null,t:null};
+function noLedger(arr){ var out=[]; if(!arr) return out; for(var i=0;i<arr.length;i++) if(!arr[i]||arr[i].src!=='ledger') out.push(arr[i]); return out; }
+function mNoLedger(months){ var o={},k; for(k in months){ if(!months.hasOwnProperty(k)) continue; var m=months[k]||{}, c={}, p; for(p in m) if(m.hasOwnProperty(p)) c[p]=(p==='sales'||p==='buys')?noLedger(m[p]):m[p]; o[k]=c; } return o; }
+function sNoLedger(){ var o={},k; for(k in S) if(S.hasOwnProperty(k)) o[k]=(k==='months')?mNoLedger(S.months):S[k]; return o; }
+function ledgerToRec(r){ var amt=Number(r.amount)||0;
+  if(r.kind==='in'){ var pay=r.pay||'계좌이체'; return {list:'sales',rec:{id:'L'+r.id,d:r.d,ch:r.cat,pay:pay,amt:amt,fee:0,memo:'📒 '+(r.memo||'가계부'),free:!!r.free||pay==='계산서(면세)',due:r.d,settled:true,settledOn:r.d,src:'ledger',lid:r.id}}; }
+  var proof=r.proof||'카드', b={id:'L'+r.id,d:r.d,v:r.vendor||r.memo||'',cat:r.cat,proof:proof,amt:amt,vat:!!VAT_PROOFS[proof]&&!NO_VAT_CATS[r.cat],memo:'📒 '+(r.memo||'가계부'),src:'ledger',lid:r.id};
+  if(r.fixed_id) b.rid='L'+r.fixed_id; return {list:'buys',rec:b}; }
+function ledgerInject(){ var k,i;
+  for(k in S.months) if(S.months.hasOwnProperty(k)){ var m=monthObj(k); m.sales=noLedger(m.sales); m.buys=noLedger(m.buys); }
+  for(i=0;i<LEDGER.rows.length;i++){ var r=LEDGER.rows[i]; if(!r||!r.d) continue; var x=ledgerToRec(r); monthObj(r.d.slice(0,7))[x.list].push(x.rec); } }
+function ledgerLoad(){ if(!SB) return; var acc=[];
+  function page(from){ SB.from('ledger').select('id,d,kind,cat,amount,memo,pay,proof,vendor,free,fixed_id').order('d').range(from,from+999).then(function(r){
+    if(r.error){ return; } acc=acc.concat(r.data||[]); if((r.data||[]).length===1000){ page(from+1000); return; }
+    LEDGER.rows=acc; LEDGER.loaded=true; ledgerInject(); try{ renderAll(); }catch(e){} }); }
+  page(0); }
+function ledgerStart(){ if(!SB||LEDGER.chan) return; ledgerLoad();
+  try{ LEDGER.chan=SB.channel('ledger_live').on('postgres_changes',{event:'*',schema:'public',table:'ledger'},function(){ clearTimeout(LEDGER.t); LEDGER.t=setTimeout(ledgerLoad,400); }).subscribe(); }catch(e){} }
+function ledgerOnly(){ toast('📒 가계부에서 넣은 내역이에요 · 고치거나 지우려면 가계부에서 해주세요'); }
 function monthObj(k){ var m=S.months[k]; if(!m) m=S.months[k]={}; if(!m.sales) m.sales=[]; if(!m.buys) m.buys=[]; if(!m.tx) m.tx=[]; if(!m.pays) m.pays=[]; return m; }
 function isLocked(d){ var L=S.settings.lockUntil; return !!(L&&d&&d<=L); }
 function lockMsg(){ toast('🔒 '+S.settings.lockUntil+'까지는 신고 마감된 기간이에요 (설정에서 해제)'); }
 function persist(key){ saveLocal(); if(key==='settings'&&!isOwner()) return; if(CLOUD_READY) queueWrite(key); else setSync(DB?'wait':'local'); }
 function basePath(){ return 'data/users/'+UID+'/'; }
 function chunkRows(rows){ var out=[], cur=[], sz=0; for(var i=0;i<rows.length;i++){ var b=bsize(JSON.stringify(rows[i]))+1; if(cur.length&&sz+b>CHUNK_BYTES){ out.push(cur); cur=[]; sz=0; } cur.push(rows[i]); sz+=b; } if(cur.length) out.push(cur); return out; }
-function monthDocs(key){ var m=monthObj(key), docs=[]; for(var t=0;t<TYPES.length;t++){ var ch=chunkRows(m[TYPES[t]]); for(var i=0;i<ch.length;i++) docs.push({id:'c-'+key+'-'+TYPES[t]+'-'+i,body:{k:key,t:TYPES[t],i:i,n:ch.length,rows:ch[i]}}); } return docs; }
+function monthDocs(key){ var m=monthObj(key), docs=[]; for(var t=0;t<TYPES.length;t++){ var ch=chunkRows(noLedger(m[TYPES[t]])); for(var i=0;i<ch.length;i++) docs.push({id:'c-'+key+'-'+TYPES[t]+'-'+i,body:{k:key,t:TYPES[t],i:i,n:ch.length,rows:ch[i]}}); } return docs; }
 function queueWrite(key){ PENDING[key]=true; setSync('saving'); if(!WRITING[key]) doWrite(key,0); }
 function doWrite(key,tries){
   WRITING[key]=true; delete PENDING[key];
@@ -1118,7 +1138,7 @@ function applySnapshot(docs){
 function subscribeCloud(){
   var timer=setTimeout(function(){ if(!CLOUD_SEEN) setSync('err','클라우드 응답 없음 · 이 기기에 저장 중'); },10000);
   DB.collection('data/users/'+UID).onSnapshot(function(snap){
-    var r=applySnapshot(snap.docs);
+    var r=applySnapshot(snap.docs); if(LEDGER.loaded){ ledgerInject(); r.changed=true; }
     if(!snap.metadata.fromCache&&!CLOUD_SEEN){ CLOUD_SEEN=true; CLOUD_READY=true; clearTimeout(timer);
       var k,up=0; if(!r.hasSettings&&isOwner()){ queueWrite('settings'); up++; }
       for(k in r.olds){ queueWrite(k); up++; } // 예전 방식(한 달 한 묶음) → 새 방식으로 자동 이전
@@ -1491,7 +1511,7 @@ function saveSale(){
   if(ed) removeRec('sales',EDIT.mk,EDIT.id); var mk=d.slice(0,7); monthObj(mk).sales.push(rec); linkTx(rec.id);
   persist(mk); if(ed&&EDIT.mk!==mk) persist(EDIT.mk); toast(ed?'수정했어요':(SRET?'반품 '+won(amt)+' 기록 (매출에서 빠져요)':'매출 '+won(amt)+' 추가!'));
   cancelEdit('s',true); $('sM').value=mk; renderSales(); afterSave('s'); }
-function editSale(mk,id){ var r=findRec('sales',mk,id); if(!r) return; EDIT={t:'s',mk:mk,id:id};
+function editSale(mk,id){ var r=findRec('sales',mk,id); if(!r) return; if(r.src==='ledger'){ ledgerOnly(); return; } EDIT={t:'s',mk:mk,id:id};
   $('sD').value=r.d; setNumIn($('sAmt'),r.amt); setNumIn($('sFee'),r.fee); $('sMemo').value=r.memo||''; $('sFree').checked=!!r.free; $('sBuyer').value=r.buyer||''; $('sNo').value=r.no||'';
   sCh=r.ch; sPay=r.pay; if(S.settings.channels.indexOf(sCh)<0) S.settings.channels.push(sCh); renderChips(); setRet(!!r.ret); showForm('s');
   $('sFormT').textContent=r.ret?'반품 수정':'매출 수정'; $('sSave').textContent='수정 저장'; $('sCancel').className='btn ghost'; $('sForm').className=''; try{window.scrollTo(0,0);}catch(e){} }
@@ -1506,7 +1526,7 @@ function afterSave(k){ if(!$(k+'Keep').checked) closeForm(k); }
 function setRet(v){ SRET=!!v; $('sKs').className='in'+(SRET?'':' on'); $('sKr').className='out'+(SRET?' on':'');
   $('sAmtL').textContent=SRET?'환불한 금액 (부가세 포함)':'판매 금액 (부가세 포함)'; $('sFeeL').firstChild.nodeValue=SRET?'돌려받은 수수료 (선택)':'플랫폼 수수료 (선택)';
   if(!EDIT) $('sFormT').textContent=SRET?'반품·환불 입력':'매출 입력'; $('sSave').textContent=EDIT?'수정 저장':(SRET?'↩ 반품 기록':'＋ 매출 추가'); }
-function delRec(list,mk,id,ev,label){ if(ev) ev.stopPropagation(); var r=findRec(list,mk,id); if(!r) return; if(isLocked(r.d)){ lockMsg(); return; }
+function delRec(list,mk,id,ev,label){ if(ev) ev.stopPropagation(); var r=findRec(list,mk,id); if(!r) return; if(r.src==='ledger'){ ledgerOnly(); return; } if(isLocked(r.d)){ lockMsg(); return; }
   removeRec(list,mk,id); persist(mk); UNDO={list:list,mk:mk,rec:r}; renderCur();
   $('undoMsg').textContent=label+' '+won(r.amt||r.gross||0)+' 삭제했어요'; var u=$('undo'); u.className='undo on'; clearTimeout(u._t); u._t=setTimeout(function(){ u.className='undo'; UNDO=null; },6000); }
 function doUndo(){ if(!UNDO) return; monthObj(UNDO.mk)[UNDO.list].push(UNDO.rec); persist(UNDO.mk); UNDO=null; $('undo').className='undo'; renderCur(); toast('되돌렸어요'); }
@@ -1557,7 +1577,7 @@ function uploadImg(file,cb){
     im.onload=function(){ var mx=1600, sc=Math.min(1,mx/Math.max(im.width,im.height)), c=document.createElement('canvas'); c.width=Math.round(im.width*sc); c.height=Math.round(im.height*sc);
       c.getContext('2d').drawImage(im,0,0,c.width,c.height); URL.revokeObjectURL(url); c.toBlob(function(b){ if(b) up(b,'image/jpeg'); else up(file,file.type||'image/jpeg'); },'image/jpeg',0.82); };
     im.onerror=function(){ up(file,file.type||'image/jpeg'); }; im.src=url; }catch(e){ up(file,file.type||'image/jpeg'); } }
-function editBuy(mk,id){ var r=findRec('buys',mk,id); if(!r) return; EDIT={t:'b',mk:mk,id:id};
+function editBuy(mk,id){ var r=findRec('buys',mk,id); if(!r) return; if(r.src==='ledger'){ ledgerOnly(); return; } EDIT={t:'b',mk:mk,id:id};
   $('bD').value=r.d; setNumIn($('bAmt'),r.amt); $('bV').value=r.v||''; $('bMemo').value=r.memo||''; $('bNo').value=r.no||'';
   bCat=r.cat; bProof=r.proof; if(S.settings.cats.indexOf(bCat)<0) S.settings.cats.push(bCat); renderChips(); $('bVat').checked=!!r.vat; $('bDeemed').checked=!!r.deemed; showForm('b');
   $('bFormT').textContent='매입·경비 수정'; $('bSave').textContent='수정 저장'; $('bCancel').className='btn ghost'; $('bForm').className=''; try{window.scrollTo(0,0);}catch(e){} }
@@ -1651,7 +1671,7 @@ function renderSettle(){
   if(!rows.length) t+='<tr><td colspan="8" class="empty">'+(stF==='late'?'지연된 정산이 없어요 👍':(stF==='done'?'입금 확인한 정산이 없어요':'기다리는 정산이 없어요. 매출을 ‘카드’·‘플랫폼정산’으로 넣으면 여기서 관리돼요.'))+'</td></tr>';
   t+='</tbody>'; if(rows.length) t+='<tfoot><tr><td colspan="5">'+rows.length+'건</td><td class="num">'+f(sum)+'</td><td colspan="2">'+(stF!=='done'&&rows.length>1?'<button class="btn ghost sm" onclick="settleAll()">보이는 것 모두 입금 확인</button>':'')+'</td></tr></tfoot>';
   $('stTbl').innerHTML=t; }
-function settle(mk,id,silent){ var s=findRec('sales',mk,id); if(!s) return; s.settled=true; s.settledOn=today();
+function settle(mk,id,silent){ var s=findRec('sales',mk,id); if(!s) return; if(s.src==='ledger') return; s.settled=true; s.settledOn=today();
   if($('stTx')&&$('stTx').checked){ var net=sa(s)-sf(s), tk=today().slice(0,7); monthObj(tk).tx.push({id:newId(),d:today(),acct:S.settings.accounts[0],io:net<0?'out':'in',amt:Math.abs(net),memo:s.ch+' 정산 ('+s.d.slice(5)+' 판매)',link:s.id}); if(tk!==mk) persist(tk); }
   persist(mk); if(!silent){ renderSettle(); toast('입금 확인했어요'); } }
 function unsettle(mk,id){ var s=findRec('sales',mk,id); if(!s) return; s.settled=false; delete s.settledOn;
@@ -2032,10 +2052,10 @@ function exportXlsx(){ var y=$('xYear').value;
     for(i=0;i<ic.M.length;i++){ var r=ic.M[i].res; is.push([ic.M[i].name,ic.M[i].ok?'O':'X',r0(r.inc),r0(r.base),r0(r.calc),r0(r.det),r0(r.local),r0(r.pay)]); }
     is.push([]); is.push(['수입금액',r0(ic.rev)]); is.push(['장부상 필요경비',r0(ic.a.expense)]); is.push(['※ 예상치입니다. 실제 신고 전 세무사·홈택스로 확인하세요.']); add(is,'종합소득세');
     saveFile((S.settings.bizName||'혜마켓')+'_'+y+'_세무자료.xlsx',new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})])); }); }
-function exportJson(){ var d=today(); saveFile('세무허브_백업_'+d+'.json',JSON.stringify({app:'hyeTaxHub',v:2,at:d,settings:S.settings,months:S.months})); }
+function exportJson(){ var d=today(); saveFile('세무허브_백업_'+d+'.json',JSON.stringify({app:'hyeTaxHub',v:2,at:d,settings:S.settings,months:mNoLedger(S.months)})); }
 function importJson(inp){ var file=inp.files&&inp.files[0]; if(!file) return; var rd=new FileReader();
   rd.onload=function(){ try{ var o=JSON.parse(String(rd.result)); if(!o||!o.months) throw 0;
-    ask('백업 파일('+(o.at||'')+')로 지금 장부를 바꿀까요? 현재 데이터는 덮어써져요.',function(){ S.settings=mergeSet(o.settings||{}); S.months=o.months; for(var k in S.months) if(S.months.hasOwnProperty(k)) monthObj(k); saveLocal();
+    ask('백업 파일('+(o.at||'')+')로 지금 장부를 바꿀까요? 현재 데이터는 덮어써져요.',function(){ S.settings=mergeSet(o.settings||{}); S.months=mNoLedger(o.months||{}); for(var k in S.months) if(S.months.hasOwnProperty(k)) monthObj(k); if(LEDGER.loaded) ledgerInject(); saveLocal();
       if(CLOUD_READY){ queueWrite('settings'); for(k in S.months) if(S.months.hasOwnProperty(k)) queueWrite(k); } renderAll(); toast('복원했어요!'); });
   }catch(e){ toast('백업 파일이 아니에요'); } }; rd.readAsText(file,'utf-8'); inp.value=''; }
 

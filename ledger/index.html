@@ -67,8 +67,12 @@ main{max-width:1240px;margin:0 auto;padding:16px}
 .seg button{flex:1;border:0;background:transparent;height:38px}
 .seg button.on{background:#fff;font-weight:700;box-shadow:0 1px 2px rgba(0,0,0,.08)}
 .seg.out button.on{background:var(--ink);color:#fff}
-.frm{display:grid;grid-template-columns:130px 150px minmax(0,1fr) 150px minmax(0,1fr) auto;gap:8px;align-items:end}
-.frm5{grid-template-columns:minmax(0,1fr) 160px 150px 90px auto}
+.frm{display:grid;grid-template-columns:130px 150px minmax(0,1fr) 150px 140px minmax(0,1fr) auto;gap:8px;align-items:end}
+.chk{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--sub);margin-top:6px}.chk input{width:18px;height:18px}
+.warn{background:#fff4f2;border:1px solid #f3c7c0;color:#8a1c10;border-radius:10px;padding:8px 12px;font-size:13px;margin-top:10px}
+.tag.t{background:#161616;color:#fff}.tag.ord{background:#fff;border:1px dashed #999}
+.obox input{margin-bottom:6px}
+.frm5{grid-template-columns:minmax(0,1fr) 150px 130px 140px 80px auto}
 .frm label{font-size:12px;color:var(--sub);display:block;margin-bottom:3px}
 .toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:16px 0 8px}
 .toolbar .sp{margin-left:auto}
@@ -169,20 +173,24 @@ tr.total td{font-weight:700;border-top:2px solid var(--ink)}
     <div class="frm">
      <div><label>구분</label><div class="seg" id="seg"><button type="button" class="on" id="s_in" onclick="setKind('in')">매출</button><button type="button" id="s_out" onclick="setKind('out')">지출</button></div></div>
      <div><label for="f_d">날짜</label><input id="f_d" type="date"></div>
-     <div><label for="f_cat" id="f_cat_l">매출처</label><select id="f_cat"></select></div>
-     <div><label for="f_amt">금액(원)</label><input id="f_amt" inputmode="numeric" placeholder="0" oninput="fmtInput(this)" onkeydown="if(event.key==='Enter')saveEntry()"></div>
+     <div><label for="f_cat" id="f_cat_l">매출처</label><select id="f_cat" onchange="catChanged()"></select></div>
+     <div><label for="f_pay" id="f_pay_l">결제 방식</label><select id="f_pay" onchange="proofWarn()"></select></div>
+     <div><label for="f_amt">금액(원)</label><input id="f_amt" inputmode="numeric" placeholder="0" oninput="fmtInput(this);proofWarn()" onkeydown="if(event.key==='Enter')saveEntry()"></div>
      <div class="wide"><label for="f_memo">메모</label><input id="f_memo" placeholder="예: 11/23 저녁 라방" onkeydown="if(event.key==='Enter')saveEntry()"></div>
      <div class="wide" style="display:flex;gap:6px"><button class="pri" id="f_btn" onclick="saveEntry()" style="flex:1">저장</button><button id="f_cancel" class="hide" onclick="resetForm()">취소</button></div>
     </div>
+    <label class="chk" id="f_free_w"><input type="checkbox" id="f_free"> 면세 상품 매출 (농산물·도서 등 부가세 없는 상품)</label>
+    <div id="f_warn"></div>
    </div>
    <div class="toolbar">
     <div class="seg" style="width:240px"><button id="q_all" class="on" onclick="setFilter('all')">전체</button><button id="q_in" onclick="setFilter('in')">매출</button><button id="q_out" onclick="setFilter('out')">지출</button></div>
     <input id="q_txt" placeholder="메모·항목 검색" style="max-width:220px" oninput="renderList()">
     <span class="sp note" id="q_sum"></span>
+    <button onclick="openOrder()">오더 매출 가져오기</button>
     <button onclick="exportCsv('month')">이번 달 엑셀(CSV)</button>
    </div>
    <div class="card" style="padding:6px 12px">
-    <table class="stack"><thead><tr><th>날짜</th><th>구분</th><th>항목</th><th>메모</th><th class="r">금액</th><th></th></tr></thead><tbody id="list"></tbody></table>
+    <table class="stack"><thead><tr><th>날짜</th><th>구분</th><th>항목</th><th>결제·증빙</th><th>메모</th><th class="r">금액</th><th></th></tr></thead><tbody id="list"></tbody></table>
    </div>
   </section>
 
@@ -194,6 +202,7 @@ tr.total td{font-weight:700;border-top:2px solid var(--ink)}
     <div class="frm frm5">
      <div><label for="x_name">이름</label><input id="x_name" placeholder="예: 사무실 월세"></div>
      <div><label for="x_cat">지출 항목</label><select id="x_cat"></select></div>
+     <div><label for="x_proof">증빙</label><select id="x_proof"></select></div>
      <div><label for="x_amt">금액(원)</label><input id="x_amt" inputmode="numeric" oninput="fmtInput(this)"></div>
      <div><label for="x_day">매달 일</label><input id="x_day" type="number" min="1" max="31" value="1"></div>
      <div><button class="pri" onclick="addFixed()">등록</button></div>
@@ -201,7 +210,7 @@ tr.total td{font-weight:700;border-top:2px solid var(--ink)}
    </div>
    <div class="toolbar"><b id="fx_sum"></b><span class="sp"></span><button class="pri" onclick="applyFixed()" id="fx_apply">이번 달에 넣기</button></div>
    <div class="card" style="padding:6px 12px">
-    <table class="stack"><thead><tr><th>이름</th><th>항목</th><th>매달</th><th>이번 달</th><th class="r">금액</th><th></th></tr></thead><tbody id="fx_list"></tbody></table>
+    <table class="stack"><thead><tr><th>이름</th><th>항목</th><th>증빙</th><th>매달</th><th>이번 달</th><th class="r">금액</th><th></th></tr></thead><tbody id="fx_list"></tbody></table>
    </div>
   </section>
 
@@ -251,9 +260,20 @@ var SB_KEY = 'sb_publishable_eKlArOsIwfV7x49EjAV19A_KlU4blFi';
 var DOMAIN = '@hyemarket.app';
 var sb = supabase.createClient(SB_URL, SB_KEY);
 
-var DEF_IN = ['라방(혜마켓오더)', '네이버', '카카오', '쿠팡', '토스', '계좌이체·현금', '기타매출'];
+var DEF_IN = ['혜마켓오더', '라방(계좌이체)', '네이버', '카카오', '쿠팡', '토스', '인스타/DM', '오프라인', '기타'];
 var DEF_OUT = ['상품매입', '택배·배송비', '포장재', '플랫폼수수료', '광고·마케팅', '촬영·방송장비', '통신비', '차량·유류비', '임차료', '인건비', '4대보험', '복리후생비', '소모품', '세금과공과', '이자비용', '기타'];
 var CFG = { inCats: DEF_IN.slice(), outCats: DEF_OUT.slice() };
+/* 판매허브 세무와 같은 규칙 */
+var PAYS = ['계좌이체', '카드', '현금영수증', '플랫폼정산', '세금계산서', '계산서(면세)', '현금(무증빙)'];
+var PROOFS = ['카드', '현금영수증', '세금계산서', '계산서', '간이영수증', '없음'];
+var VAT_PROOFS = { '세금계산서': 1, '카드': 1, '현금영수증': 1 };
+var WEAK_EXEMPT = { '세금과공과': 1, '이자비용': 1, '인건비': 1, '4대보험': 1 };
+/* 혜마켓 오더 (주문 프로그램) */
+var ORDER_URL = 'https://pderfthftwkemhyxwrzx.supabase.co';
+var ORDER_KEY = 'sb_publishable_fhfbUFfz6MUVbF2yGutuIw_mPk9eSlu';
+var ORDER_CH = '혜마켓오더';
+var osb = null;
+function defPay(ch) { if (ch === ORDER_CH || /라방|계좌|현금|오프라인|DM/.test(ch || '')) return '계좌이체'; return /네이버|쿠팡|카카오|토스|스마트스토어|11번가|지마켓|G마켓|옥션|에이블리|지그재그|무신사/.test(ch || '') ? '플랫폼정산' : '계좌이체'; }
 
 var now = new Date();
 var curY = now.getFullYear();
@@ -354,6 +374,8 @@ function loadConfig(cb) {
     var conf = null, set = null;
     if (r.data) for (var i = 0; i < r.data.length; i++) { if (r.data[i].id === 'ledger_config') conf = r.data[i].body; if (r.data[i].id === 'settings') set = r.data[i].body; }
     if (conf && conf.inCats && conf.inCats.length) CFG.inCats = conf.inCats;
+    else if (set && set.channels && set.channels.length) CFG.inCats = set.channels.slice();
+    if (CFG.inCats.indexOf(ORDER_CH) < 0) CFG.inCats.unshift(ORDER_CH);
     if (conf && conf.outCats && conf.outCats.length) CFG.outCats = conf.outCats;
     else if (set && set.cats && set.cats.length) CFG.outCats = set.cats.slice();
     cb();
@@ -398,6 +420,7 @@ function fillSelects() {
   var cur = $('f_cat').value;
   $('f_cat').innerHTML = opts(kind === 'in' ? CFG.inCats : CFG.outCats, cur);
   $('x_cat').innerHTML = opts(CFG.outCats, $('x_cat').value || '임차료');
+  $('x_proof').innerHTML = opts(PROOFS, $('x_proof').value || '카드');
 }
 
 /* ---------- 화면 전환 ---------- */
@@ -430,22 +453,47 @@ function defaultDate() {
 /* ---------- 데이터 ---------- */
 function loadMonth() {
   var py = curM === 1 ? curY - 1 : curY, pm = curM === 1 ? 12 : curM - 1;
-  fetchRange(ymd(py, pm, 1), ymd(curY, curM, lastDay(curY, curM)), function (all) {
-    var key = curY + '-' + pad(curM);
+  var from = ymd(py, pm, 1), to = ymd(curY, curM, lastDay(curY, curM)), led = null, tax = null;
+  function done() {
+    if (led === null || tax === null) return;
+    var all = led.concat(tax), key = curY + '-' + pad(curM);
     rows = []; prevRows = [];
-    for (var i = 0; i < all.length; i++) { if (all[i].d.substr(0, 7) === key) rows.push(all[i]); else prevRows.push(all[i]); }
+    for (var i = 0; i < all.length; i++) { if (all[i].d < from || all[i].d > to) continue; if (all[i].d.substr(0, 7) === key) rows.push(all[i]); else prevRows.push(all[i]); }
+    rows.sort(byDate); prevRows.sort(byDate);
     yearLoadedFor = 0;
     if (!editId) $('f_d').value = defaultDate();
     renderMonth(); renderList(); renderFixed();
-  });
+  }
+  fetchRange(from, to, function (a) { led = a; done(); });
+  fetchTax(py + '-' + pad(pm), curY + '-' + pad(curM), function (b) { tax = b; done(); });
 }
 function loadFixed() {
   sb.from('ledger_fixed').select('*').order('day').then(function (r) { fixedRows = r.data || []; renderFixed(); });
 }
-function loadYear() {
-  fetchRange(ymd(curY, 1, 1), ymd(curY, 12, 31), function (all) { yearRows = all; yearLoadedFor = curY; renderYear(); });
+function loadYear(cb) {
+  var led = null, tax = null;
+  function done() { if (led === null || tax === null) return; yearRows = led.concat(tax); yearRows.sort(byDate); yearLoadedFor = curY; renderYear(); if (cb) cb(); }
+  fetchRange(ymd(curY, 1, 1), ymd(curY, 12, 31), function (a) { led = a; done(); });
+  fetchTax(curY + '-01', curY + '-12', function (b) { tax = b; done(); });
 }
-
+function byDate(a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : 0; }
+/* 판매허브 세무에서 직접 넣은 매출·경비·프리랜서 지급 (읽기 전용) */
+function fetchTax(fromYm, toYm, cb) {
+  sb.from('hub_docs').select('id,body').gte('id', 'c-' + fromYm).lte('id', 'c-' + toYm + '-~').then(function (r) {
+    var out = [];
+    if (r.error || !r.data) { cb(out); return; }
+    for (var i = 0; i < r.data.length; i++) {
+      var b = r.data[i].body || {}, list = b.rows || [], j, x;
+      for (j = 0; j < list.length; j++) {
+        x = list[j]; if (!x || !x.d || x.src === 'ledger') continue;
+        if (b.t === 'sales') out.push({ id: 'T' + x.id, d: x.d, kind: 'in', cat: x.ch || '기타', amount: x.ret ? -x.amt : x.amt, memo: (x.ret ? '반품 ' : '') + (x.memo || ''), pay: x.pay || '', src: 'tax' });
+        else if (b.t === 'buys') out.push({ id: 'T' + x.id, d: x.d, kind: 'out', cat: x.cat || '기타', amount: x.amt, memo: x.v || x.memo || '', proof: x.proof || '', src: 'tax' });
+        else if (b.t === 'pays') out.push({ id: 'T' + x.id, d: x.d, kind: 'out', cat: '프리랜서 지급', amount: x.gross || 0, memo: x.name || '', proof: '원천징수', src: 'tax' });
+      }
+    }
+    cb(out);
+  });
+}
 /* ---------- 월간 대시보드 ---------- */
 function renderMonth() {
   var i1 = sum(rows, 'in'), o1 = sum(rows, 'out'), n1 = i1 - o1;
@@ -568,13 +616,30 @@ function setKind(k) {
   $('s_in').className = k === 'in' ? 'on' : ''; $('s_out').className = k === 'out' ? 'on' : '';
   $('seg').className = 'seg' + (k === 'out' ? ' out' : '');
   $('f_cat_l').textContent = k === 'in' ? '매출처' : '지출 항목';
+  $('f_pay_l').textContent = k === 'in' ? '결제 방식' : '증빙';
   $('f_cat').innerHTML = opts(k === 'in' ? CFG.inCats : CFG.outCats, '');
+  $('f_free_w').style.display = k === 'in' ? '' : 'none';
+  catChanged();
+}
+function catChanged() {
+  if (kind === 'in') $('f_pay').innerHTML = opts(PAYS, defPay($('f_cat').value));
+  else if (!$('f_pay').value || PROOFS.indexOf($('f_pay').value) < 0) $('f_pay').innerHTML = opts(PROOFS, '카드');
+  proofWarn();
+}
+function proofWarn() {
+  var w = '', amt = toNum($('f_amt').value), p = $('f_pay').value, c = $('f_cat').value;
+  if (kind === 'out' && (p === '간이영수증' || p === '없음') && amt > 30000 && !WEAK_EXEMPT[c])
+    w = '3만원 넘는 지출을 ' + p + '(으)로 처리하면 <b>증빙불비 가산세 2% (' + won(amt * 0.02) + ')</b>가 붙을 수 있고 부가세 공제도 안 돼요. 가능하면 카드·지출증빙 현금영수증으로 결제하세요.';
+  if (kind === 'in' && p === '현금(무증빙)') w = '현금영수증을 안 해준 현금 매출도 <b>매출 신고에는 꼭 포함</b>돼요. 빠뜨리지 않게 적어두세요.';
+  $('f_warn').innerHTML = w ? '<div class="warn">' + w + '</div>' : '';
 }
 function saveEntry() {
   var amt = toNum($('f_amt').value), d = $('f_d').value;
   if (!d) { toast('날짜를 넣어주세요'); return; }
   if (!amt) { toast('금액을 넣어주세요'); $('f_amt').focus(); return; }
-  var rec = { d: d, kind: kind, cat: $('f_cat').value, amount: amt, memo: $('f_memo').value };
+  var p = $('f_pay').value;
+  var rec = { d: d, kind: kind, cat: $('f_cat').value, amount: amt, memo: $('f_memo').value, pay: kind === 'in' ? p : '', proof: kind === 'out' ? p : '', free: kind === 'in' && ($('f_free').checked || p === '계산서(면세)') };
+  if (!editId) rec.source = 'manual';
   $('f_btn').disabled = true;
   var q = editId ? sb.from('ledger').update(rec).eq('id', editId) : sb.from('ledger').insert(rec);
   q.then(function (r) {
@@ -583,29 +648,30 @@ function saveEntry() {
     toast(editId ? '수정했어요' : kind === 'in' ? '매출을 넣었어요' : '지출을 넣었어요');
     var keepDate = d;
     resetForm(); $('f_d').value = keepDate; $('f_amt').focus();
-    var inMonth = d.substr(0, 7) === curY + '-' + pad(curM);
-    if (!inMonth) toast('다른 달(' + d.substr(0, 7) + ')에 저장했어요');
+    if (d.substr(0, 7) !== curY + '-' + pad(curM)) toast('다른 달(' + d.substr(0, 7) + ')에 저장했어요');
     loadMonth();
   });
 }
 function resetForm() {
-  editId = null; $('f_amt').value = ''; $('f_memo').value = '';
+  editId = null; $('f_amt').value = ''; $('f_memo').value = ''; $('f_free').checked = false; $('f_warn').innerHTML = '';
   $('f_btn').textContent = '저장'; $('f_cancel').className = 'hide'; $('ftitle').textContent = '빠른 입력';
 }
 function editEntry(id) {
-  var r = null;
-  for (var i = 0; i < rows.length; i++) if (rows[i].id === id) r = rows[i];
-  if (!r) return;
+  var r = findRow(id);
+  if (!r || r.src === 'tax') return;
   editId = id; setKind(r.kind);
   if ((r.kind === 'in' ? CFG.inCats : CFG.outCats).indexOf(r.cat) < 0) $('f_cat').innerHTML += '<option>' + esc(r.cat) + '</option>';
-  $('f_cat').value = r.cat; $('f_d').value = r.d; $('f_amt').value = comma(r.amount); $('f_memo').value = r.memo || '';
+  $('f_cat').value = r.cat; catChanged();
+  var p = r.kind === 'in' ? (r.pay || defPay(r.cat)) : (r.proof || '카드');
+  $('f_pay').value = p;
+  $('f_d').value = r.d; $('f_amt').value = comma(r.amount); $('f_memo').value = r.memo || ''; $('f_free').checked = !!r.free;
   $('f_btn').textContent = '수정 저장'; $('f_cancel').className = ''; $('ftitle').textContent = '내역 수정';
-  window.scrollTo(0, 0);
+  proofWarn(); window.scrollTo(0, 0);
 }
+function findRow(id) { for (var i = 0; i < rows.length; i++) if (rows[i].id === id) return rows[i]; return null; }
 function askDelete(id) {
-  var r = null;
-  for (var i = 0; i < rows.length; i++) if (rows[i].id === id) r = rows[i];
-  if (!r) return;
+  var r = findRow(id);
+  if (!r || r.src === 'tax') return;
   openModal('<h4>이 내역을 지울까요?</h4><p class="note">' + esc(r.d) + ' · ' + esc(r.cat) + ' · <b>' + won(r.amount) + '</b><br>지우면 되돌릴 수 없어요.</p><div class="btns"><button onclick="closeModal()">취소</button><button class="pri" onclick="doDelete(\'' + id + '\')">지우기</button></div>');
 }
 function doDelete(id) {
@@ -623,23 +689,27 @@ function setFilter(f) {
 function renderList() {
   var q = $('q_txt').value.replace(/^\s+|\s+$/g, ''), h = '', ti = 0, to = 0, cnt = 0;
   for (var i = rows.length - 1; i >= 0; i--) {
-    var r = rows[i];
+    var r = rows[i], pp = r.kind === 'in' ? r.pay : r.proof;
     if (filter !== 'all' && r.kind !== filter) continue;
-    if (q && (r.cat + ' ' + (r.memo || '')).indexOf(q) < 0) continue;
+    if (q && (r.cat + ' ' + (r.memo || '') + ' ' + (pp || '')).indexOf(q) < 0) continue;
     cnt++; if (r.kind === 'in') ti += Number(r.amount); else to += Number(r.amount);
-    h += '<tr><td class="num">' + r.d.substr(5).replace('-', '/') + '</td><td><span class="tag' + (r.kind === 'out' ? ' o' : '') + '">' + (r.kind === 'in' ? '매출' : '지출') + '</span></td><td>' + esc(r.cat) + (r.fixed_id ? ' <span class="note">(고정비)</span>' : '') + '</td><td class="memo">' + esc(r.memo) + '</td>';
-    h += '<td class="r num"><b' + (r.kind === 'out' ? ' style="color:var(--sub)"' : '') + '>' + (r.kind === 'out' ? '−' : '') + comma(r.amount) + '</b></td><td class="r" style="white-space:nowrap"><button class="sm ghost" onclick="editEntry(\'' + r.id + '\')">수정</button><button class="sm ghost" onclick="askDelete(\'' + r.id + '\')">삭제</button></td></tr>';
+    var src = r.src === 'tax' ? ' <span class="tag t">세무 입력</span>' : r.source === 'order' ? ' <span class="tag ord">오더 자동</span>' : r.fixed_id ? ' <span class="note">(고정비)</span>' : '';
+    var weak = r.kind === 'out' && (pp === '간이영수증' || pp === '없음') && Number(r.amount) > 30000 && !WEAK_EXEMPT[r.cat];
+    h += '<tr><td class="num">' + r.d.substr(5).replace('-', '/') + '</td><td><span class="tag' + (r.kind === 'out' ? ' o' : '') + '">' + (r.kind === 'in' ? '매출' : '지출') + '</span></td><td>' + esc(r.cat) + src + '</td>';
+    h += '<td class="memo">' + (pp ? esc(pp) : '<span style="color:#b42318">미입력</span>') + (r.free ? ' · 면세' : '') + (weak ? ' <span style="color:#b42318">⚠ 가산세 주의</span>' : '') + '</td><td class="memo">' + esc(r.memo) + '</td>';
+    h += '<td class="r num"><b' + (r.kind === 'out' ? ' style="color:var(--sub)"' : '') + '>' + (r.kind === 'out' ? '−' : '') + comma(r.amount) + '</b></td><td class="r" style="white-space:nowrap">';
+    h += r.src === 'tax' ? '<span class="note">세무에서 수정</span>' : '<button class="sm ghost" onclick="editEntry(\'' + r.id + '\')">수정</button><button class="sm ghost" onclick="askDelete(\'' + r.id + '\')">삭제</button>';
+    h += '</td></tr>';
   }
-  $('list').innerHTML = h || '<tr><td colspan="6"><div class="empty">' + (rows.length ? '조건에 맞는 내역이 없어요' : '이번 달 내역이 없어요') + '</div></td></tr>';
+  $('list').innerHTML = h || '<tr><td colspan="7"><div class="empty">' + (rows.length ? '조건에 맞는 내역이 없어요' : '이번 달 내역이 없어요') + '</div></td></tr>';
   $('q_sum').innerHTML = cnt + '건 · 매출 <b class="num">' + comma(ti) + '</b> · 지출 <b class="num">' + comma(to) + '</b>';
 }
-
 /* ---------- 고정비 ---------- */
 function addFixed() {
   var name = $('x_name').value.replace(/^\s+|\s+$/g, ''), amt = toNum($('x_amt').value), day = parseInt($('x_day').value, 10) || 1;
   if (!name || !amt) { toast('이름과 금액을 넣어주세요'); return; }
   day = Math.max(1, Math.min(31, day));
-  sb.from('ledger_fixed').insert({ name: name, cat: $('x_cat').value, amount: amt, day: day }).then(function (r) {
+  sb.from('ledger_fixed').insert({ name: name, cat: $('x_cat').value, proof: $('x_proof').value, amount: amt, day: day }).then(function (r) {
     if (r.error) { toast('등록 실패: ' + r.error.message); return; }
     $('x_name').value = ''; $('x_amt').value = ''; toast('고정비를 등록했어요'); loadFixed();
   });
@@ -655,10 +725,10 @@ function renderFixed() {
     var f = fixedRows[i];
     if (f.active) tot += Number(f.amount);
     if (f.active && !ap[f.id]) todo++;
-    h += '<tr' + (f.active ? '' : ' style="opacity:.45"') + '><td><b>' + esc(f.name) + '</b></td><td>' + esc(f.cat) + '</td><td class="num">' + f.day + '일</td><td>' + (ap[f.id] ? '<span class="tag">넣음</span>' : f.active ? '<span class="tag o">대기</span>' : '<span class="note">쉼</span>') + '</td>';
+    h += '<tr' + (f.active ? '' : ' style="opacity:.45"') + '><td><b>' + esc(f.name) + '</b></td><td>' + esc(f.cat) + '</td><td>' + esc(f.proof || '카드') + '</td><td class="num">' + f.day + '일</td><td>' + (ap[f.id] ? '<span class="tag">넣음</span>' : f.active ? '<span class="tag o">대기</span>' : '<span class="note">쉼</span>') + '</td>';
     h += '<td class="r num"><b>' + comma(f.amount) + '</b></td><td class="r" style="white-space:nowrap"><button class="sm ghost" onclick="toggleFixed(\'' + f.id + '\',' + (!f.active) + ')">' + (f.active ? '쉬기' : '다시 쓰기') + '</button><button class="sm ghost" onclick="askDelFixed(\'' + f.id + '\')">삭제</button></td></tr>';
   }
-  $('fx_list').innerHTML = h || '<tr><td colspan="6"><div class="empty">월세, 통신비, 구독료처럼 매달 나가는 돈을 등록해두세요</div></td></tr>';
+  $('fx_list').innerHTML = h || '<tr><td colspan="7"><div class="empty">월세, 통신비, 구독료처럼 매달 나가는 돈을 등록해두세요</div></td></tr>';
   $('fx_sum').innerHTML = '매달 고정비 합계 <span class="num">' + won(tot) + '</span>';
   $('fx_apply').textContent = todo ? curM + '월에 ' + todo + '건 넣기' : curM + '월 모두 넣음';
   $('fx_apply').disabled = !todo;
@@ -668,7 +738,7 @@ function applyFixed() {
   for (var i = 0; i < fixedRows.length; i++) {
     var f = fixedRows[i];
     if (!f.active || ap[f.id]) continue;
-    recs.push({ d: ymd(curY, curM, Math.min(f.day, ld)), kind: 'out', cat: f.cat, amount: f.amount, memo: f.name, fixed_id: f.id });
+    recs.push({ d: ymd(curY, curM, Math.min(f.day, ld)), kind: 'out', cat: f.cat, amount: f.amount, memo: f.name, proof: f.proof || '카드', fixed_id: f.id, source: 'fixed' });
   }
   if (!recs.length) return;
   $('fx_apply').disabled = true;
@@ -729,11 +799,12 @@ function drawYear(mi, mo) {
 
 /* ---------- CSV ---------- */
 function exportCsv(scope) {
+  function q(v) { return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; }
   function go2(list, name) {
-    var lines = ['날짜,구분,항목,금액,메모'];
+    var lines = ['날짜,구분,항목,결제·증빙,면세,금액,메모,입력한 곳'];
     for (var i = 0; i < list.length; i++) {
       var r = list[i];
-      lines.push([r.d, r.kind === 'in' ? '매출' : '지출', '"' + String(r.cat).replace(/"/g, '""') + '"', r.amount, '"' + String(r.memo || '').replace(/"/g, '""') + '"'].join(','));
+      lines.push([r.d, r.kind === 'in' ? '매출' : '지출', q(r.cat), q(r.kind === 'in' ? r.pay : r.proof), r.free ? 'Y' : '', r.amount, q(r.memo), r.src === 'tax' ? '세무' : r.source === 'order' ? '오더 자동' : '가계부'].join(','));
     }
     var blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
     var a = document.createElement('a');
@@ -742,9 +813,79 @@ function exportCsv(scope) {
   }
   if (scope === 'month') go2(rows, '혜마켓_가계부_' + curY + '-' + pad(curM) + '.csv');
   else if (yearLoadedFor === curY) go2(yearRows, '혜마켓_가계부_' + curY + '.csv');
-  else fetchRange(ymd(curY, 1, 1), ymd(curY, 12, 31), function (all) { go2(all, '혜마켓_가계부_' + curY + '.csv'); });
+  else loadYear(function () { go2(yearRows, '혜마켓_가계부_' + curY + '.csv'); });
 }
 
+/* ---------- 오더 매출 가져오기 (혜마켓 오더 → 가계부) ---------- */
+function orderClient() {
+  if (!osb) osb = supabase.createClient(ORDER_URL, ORDER_KEY, { auth: { storageKey: 'hye-order-auth', persistSession: true, autoRefreshToken: true } });
+  return osb;
+}
+function openOrder() {
+  openModal('<h4>오더 매출 가져오기</h4><p class="note">혜마켓 오더에서 <b>입금 확인된 주문</b>을 날짜별로 합쳐서 매출로 넣어요. 카드 주문은 "카드", 나머지는 "계좌이체"로 들어가요. 다시 가져오면 그 기간의 오더 매출을 새로 바꿔 넣어서 두 번 들어가지 않아요.</p><div id="o_body" class="note">확인 중…</div>');
+  orderClient().auth.getSession().then(function (r) {
+    if (r.data && r.data.session) orderChoose(); else orderLoginForm('');
+  });
+}
+function orderLoginForm(err) {
+  $('o_body').innerHTML = '<div class="obox"><label>혜마켓 오더 로그인 이메일</label><input id="o_id" value="hye-market@naver.com" autocapitalize="off"><label>오더 비밀번호</label><input id="o_pw" type="password" onkeydown="if(event.key===\'Enter\')orderLogin()"><div class="err">' + esc(err) + '</div></div><p class="note">처음 한 번만 넣으면 이 기기에서 기억해요.</p><div class="btns"><button onclick="closeModal()">취소</button><button class="pri" onclick="orderLogin()">로그인</button></div>';
+}
+function orderLogin() {
+  var id = $('o_id').value.replace(/\s/g, ''), pw = $('o_pw').value;
+  if (!id || !pw) return;
+  orderClient().auth.signInWithPassword({ email: id, password: pw }).then(function (r) {
+    if (r.error) { orderLoginForm('로그인이 안 돼요. 이메일·비밀번호를 확인해 주세요.'); return; }
+    orderChoose();
+  });
+}
+function orderChoose() {
+  $('o_body').innerHTML = '<div class="btns" style="justify-content:stretch;flex-direction:column"><button class="pri" onclick="orderImport(\'month\')">' + curY + '년 ' + curM + '월만 가져오기</button><button onclick="orderImport(\'year\')">' + curY + '년 전체 가져오기</button><button class="ghost" onclick="orderLogout()">오더 로그아웃</button></div>';
+}
+function orderLogout() { orderClient().auth.signOut().then(function () { closeModal(); toast('오더에서 로그아웃했어요'); }); }
+function orderImport(scope) {
+  var yy = String(curY).substr(2), pat = scope === 'month' ? yy + '-' + pad(curM) + '-%' : yy + '-%';
+  var from = scope === 'month' ? ymd(curY, curM, 1) : ymd(curY, 1, 1), to = scope === 'month' ? ymd(curY, curM, lastDay(curY, curM)) : ymd(curY, 12, 31);
+  $('o_body').innerHTML = '오더 주문을 불러오는 중…';
+  var acc = [];
+  function page(i) {
+    orderClient().from('orders').select('date,quantity,unit_price,is_paid,is_card').like('date', pat).range(i, i + 999).then(function (r) {
+      if (r.error) { orderLoginForm('오더 데이터를 못 읽었어요: ' + r.error.message); return; }
+      acc = acc.concat(r.data || []);
+      if ((r.data || []).length === 1000) page(i + 1000); else build();
+    });
+  }
+  function build() {
+    var sums = {}, keys = [], unpaid = 0, n = 0;
+    for (var i = 0; i < acc.length; i++) {
+      var o = acc[i], v = (Number(o.quantity) || 0) * (Number(o.unit_price) || 0);
+      if (!o.is_paid) { unpaid += v; continue; }
+      var p = String(o.date).split('-'); if (p.length < 3) continue;
+      var d = ymd(2000 + parseInt(p[0], 10), parseInt(p[1], 10), parseInt(p[2], 10)), k = d + '|' + (o.is_card ? '카드' : '계좌이체');
+      if (!(k in sums)) { sums[k] = { v: 0, n: 0 }; keys.push(k); }
+      sums[k].v += v; sums[k].n++; n++;
+    }
+    var recs = [], tot = 0;
+    for (var j = 0; j < keys.length; j++) {
+      var s = sums[keys[j]], kk = keys[j].split('|');
+      if (s.v <= 0) continue;
+      tot += s.v;
+      recs.push({ d: kk[0], kind: 'in', cat: ORDER_CH, pay: kk[1], amount: s.v, memo: '오더 ' + s.n + '줄 자동', source: 'order' });
+    }
+    sb.from('ledger').delete().eq('source', 'order').gte('d', from).lte('d', to).then(function (r) {
+      if (r.error) { $('o_body').innerHTML = '기존 오더 매출을 정리하지 못했어요: ' + esc(r.error.message); return; }
+      if (!recs.length) { finish(0, 0); return; }
+      sb.from('ledger').insert(recs).then(function (r2) {
+        if (r2.error) { $('o_body').innerHTML = '저장 실패: ' + esc(r2.error.message); return; }
+        finish(recs.length, tot);
+      });
+    });
+    function finish(days, total) {
+      $('o_body').innerHTML = '<p><b>' + days + '건</b> (날짜·결제별) · 매출 <b>' + won(total) + '</b>을 넣었어요.</p>' + (unpaid ? '<p class="note">입금 확인 전 주문 ' + won(unpaid) + '은 빠졌어요. 입금 확인 후 다시 가져오면 들어가요.</p>' : '') + '<div class="btns"><button class="pri" onclick="closeModal()">확인</button></div>';
+      loadMonth(); if (view === 'year') loadYear();
+    }
+  }
+  page(0);
+}
 /* ---------- 모달 ---------- */
 function openModal(html) { $('mbox').innerHTML = html; $('modal').className = 'modal'; }
 function closeModal() { $('modal').className = 'modal hide'; }
