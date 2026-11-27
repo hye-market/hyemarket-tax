@@ -185,8 +185,9 @@ tr.total td{font-weight:700;border-top:2px solid var(--ink)}
    <div class="toolbar">
     <div class="seg" style="width:240px"><button id="q_all" class="on" onclick="setFilter('all')">전체</button><button id="q_in" onclick="setFilter('in')">매출</button><button id="q_out" onclick="setFilter('out')">지출</button></div>
     <input id="q_txt" placeholder="메모·항목 검색" style="max-width:220px" oninput="renderList()">
+    <span class="note" id="o_status"></span>
     <span class="sp note" id="q_sum"></span>
-    <button onclick="openOrder()">오더 매출 가져오기</button>
+    <button onclick="openOrder()" title="입금 확인된 오더 주문은 30분마다 자동으로 들어와요">오더 매출 동기화</button>
     <button onclick="exportCsv('month')">이번 달 엑셀(CSV)</button>
    </div>
    <div class="card" style="padding:6px 12px">
@@ -268,11 +269,8 @@ var PAYS = ['계좌이체', '카드', '현금영수증', '플랫폼정산', '세
 var PROOFS = ['카드', '현금영수증', '세금계산서', '계산서', '간이영수증', '없음'];
 var VAT_PROOFS = { '세금계산서': 1, '카드': 1, '현금영수증': 1 };
 var WEAK_EXEMPT = { '세금과공과': 1, '이자비용': 1, '인건비': 1, '4대보험': 1 };
-/* 혜마켓 오더 (주문 프로그램) */
-var ORDER_URL = 'https://pderfthftwkemhyxwrzx.supabase.co';
-var ORDER_KEY = 'sb_publishable_fhfbUFfz6MUVbF2yGutuIw_mPk9eSlu';
+/* 혜마켓 오더 → 가계부: 서버가 30분마다 자동 동기화 (order-sync) */
 var ORDER_CH = '혜마켓오더';
-var osb = null;
 function defPay(ch) { if (ch === ORDER_CH || /라방|계좌|현금|오프라인|DM/.test(ch || '')) return '계좌이체'; return /네이버|쿠팡|카카오|토스|스마트스토어|11번가|지마켓|G마켓|옥션|에이블리|지그재그|무신사/.test(ch || '') ? '플랫폼정산' : '계좌이체'; }
 
 var now = new Date();
@@ -462,7 +460,7 @@ function loadMonth() {
     rows.sort(byDate); prevRows.sort(byDate);
     yearLoadedFor = 0;
     if (!editId) $('f_d').value = defaultDate();
-    renderMonth(); renderList(); renderFixed();
+    renderMonth(); renderList(); renderFixed(); syncStatus();
   }
   fetchRange(from, to, function (a) { led = a; done(); });
   fetchTax(py + '-' + pad(pm), curY + '-' + pad(curM), function (b) { tax = b; done(); });
@@ -658,7 +656,7 @@ function resetForm() {
 }
 function editEntry(id) {
   var r = findRow(id);
-  if (!r || r.src === 'tax') return;
+  if (!r || r.src === 'tax' || r.source === 'order') return;
   editId = id; setKind(r.kind);
   if ((r.kind === 'in' ? CFG.inCats : CFG.outCats).indexOf(r.cat) < 0) $('f_cat').innerHTML += '<option>' + esc(r.cat) + '</option>';
   $('f_cat').value = r.cat; catChanged();
@@ -671,7 +669,7 @@ function editEntry(id) {
 function findRow(id) { for (var i = 0; i < rows.length; i++) if (rows[i].id === id) return rows[i]; return null; }
 function askDelete(id) {
   var r = findRow(id);
-  if (!r || r.src === 'tax') return;
+  if (!r || r.src === 'tax' || r.source === 'order') return;
   openModal('<h4>이 내역을 지울까요?</h4><p class="note">' + esc(r.d) + ' · ' + esc(r.cat) + ' · <b>' + won(r.amount) + '</b><br>지우면 되돌릴 수 없어요.</p><div class="btns"><button onclick="closeModal()">취소</button><button class="pri" onclick="doDelete(\'' + id + '\')">지우기</button></div>');
 }
 function doDelete(id) {
@@ -698,7 +696,7 @@ function renderList() {
     h += '<tr><td class="num">' + r.d.substr(5).replace('-', '/') + '</td><td><span class="tag' + (r.kind === 'out' ? ' o' : '') + '">' + (r.kind === 'in' ? '매출' : '지출') + '</span></td><td>' + esc(r.cat) + src + '</td>';
     h += '<td class="memo">' + (pp ? esc(pp) : '<span style="color:#b42318">미입력</span>') + (r.free ? ' · 면세' : '') + (weak ? ' <span style="color:#b42318">⚠ 가산세 주의</span>' : '') + '</td><td class="memo">' + esc(r.memo) + '</td>';
     h += '<td class="r num"><b' + (r.kind === 'out' ? ' style="color:var(--sub)"' : '') + '>' + (r.kind === 'out' ? '−' : '') + comma(r.amount) + '</b></td><td class="r" style="white-space:nowrap">';
-    h += r.src === 'tax' ? '<span class="note">세무에서 수정</span>' : '<button class="sm ghost" onclick="editEntry(\'' + r.id + '\')">수정</button><button class="sm ghost" onclick="askDelete(\'' + r.id + '\')">삭제</button>';
+    h += r.src === 'tax' ? '<span class="note">세무에서 수정</span>' : r.source === 'order' ? '<span class="note">오더에서 수정</span>' : '<button class="sm ghost" onclick="editEntry(\'' + r.id + '\')">수정</button><button class="sm ghost" onclick="askDelete(\'' + r.id + '\')">삭제</button>';
     h += '</td></tr>';
   }
   $('list').innerHTML = h || '<tr><td colspan="7"><div class="empty">' + (rows.length ? '조건에 맞는 내역이 없어요' : '이번 달 내역이 없어요') + '</div></td></tr>';
@@ -816,76 +814,29 @@ function exportCsv(scope) {
   else loadYear(function () { go2(yearRows, '혜마켓_가계부_' + curY + '.csv'); });
 }
 
-/* ---------- 오더 매출 가져오기 (혜마켓 오더 → 가계부) ---------- */
-function orderClient() {
-  if (!osb) osb = supabase.createClient(ORDER_URL, ORDER_KEY, { auth: { storageKey: 'hye-order-auth', persistSession: true, autoRefreshToken: true } });
-  return osb;
+/* ---------- 오더 매출 동기화 (서버 자동 + 지금 바로) ---------- */
+function syncStatus() {
+  sb.rpc('order_sync_status').then(function (r) {
+    var x = r.data && r.data[0];
+    if (!x) { $('o_status').textContent = '오더 자동 동기화 대기 중'; return; }
+    var t = new Date(x.at), now = new Date(), mins = Math.round((now - t) / 60000);
+    $('o_status').innerHTML = '오더 자동 반영 · ' + (mins < 1 ? '방금' : mins < 60 ? mins + '분 전' : (t.getMonth() + 1) + '/' + t.getDate() + ' ' + pad(t.getHours()) + ':' + pad(t.getMinutes())) + (x.unpaid ? ' · 입금 전 ' + comma(x.unpaid) + '원 제외' : '');
+  });
 }
 function openOrder() {
-  openModal('<h4>오더 매출 가져오기</h4><p class="note">혜마켓 오더에서 <b>입금 확인된 주문</b>을 날짜별로 합쳐서 매출로 넣어요. 카드 주문은 "카드", 나머지는 "계좌이체"로 들어가요. 다시 가져오면 그 기간의 오더 매출을 새로 바꿔 넣어서 두 번 들어가지 않아요.</p><div id="o_body" class="note">확인 중…</div>');
-  orderClient().auth.getSession().then(function (r) {
-    if (r.data && r.data.session) orderChoose(); else orderLoginForm('');
-  });
+  openModal('<h4>오더 매출 동기화</h4><p class="note">혜마켓 오더에서 <b>입금 확인된 주문</b>이 <b>30분마다 자동으로</b> 가계부에 들어와요. 카드 주문은 "카드", 나머지는 "계좌이체"로 날짜별로 합쳐져요. 오더에서 주문을 고치면 다음 동기화 때 가계부도 같이 바뀌어요.</p><div id="o_body"><div class="btns" style="justify-content:stretch;flex-direction:column"><button class="pri" onclick="orderImport(\'month\')">지금 바로 반영 (지난달~이번 달)</button><button onclick="orderImport(\'year\')">' + curY + '년 전체 다시 맞추기</button><button class="ghost" onclick="closeModal()">닫기</button></div></div>');
 }
-function orderLoginForm(err) {
-  $('o_body').innerHTML = '<div class="obox"><label>혜마켓 오더 로그인 이메일</label><input id="o_id" value="hye-market@naver.com" autocapitalize="off"><label>오더 비밀번호</label><input id="o_pw" type="password" onkeydown="if(event.key===\'Enter\')orderLogin()"><div class="err">' + esc(err) + '</div></div><p class="note">처음 한 번만 넣으면 이 기기에서 기억해요.</p><div class="btns"><button onclick="closeModal()">취소</button><button class="pri" onclick="orderLogin()">로그인</button></div>';
-}
-function orderLogin() {
-  var id = $('o_id').value.replace(/\s/g, ''), pw = $('o_pw').value;
-  if (!id || !pw) return;
-  orderClient().auth.signInWithPassword({ email: id, password: pw }).then(function (r) {
-    if (r.error) { orderLoginForm('로그인이 안 돼요. 이메일·비밀번호를 확인해 주세요.'); return; }
-    orderChoose();
-  });
-}
-function orderChoose() {
-  $('o_body').innerHTML = '<div class="btns" style="justify-content:stretch;flex-direction:column"><button class="pri" onclick="orderImport(\'month\')">' + curY + '년 ' + curM + '월만 가져오기</button><button onclick="orderImport(\'year\')">' + curY + '년 전체 가져오기</button><button class="ghost" onclick="orderLogout()">오더 로그아웃</button></div>';
-}
-function orderLogout() { orderClient().auth.signOut().then(function () { closeModal(); toast('오더에서 로그아웃했어요'); }); }
 function orderImport(scope) {
-  var yy = String(curY).substr(2), pat = scope === 'month' ? yy + '-' + pad(curM) + '-%' : yy + '-%';
-  var from = scope === 'month' ? ymd(curY, curM, 1) : ymd(curY, 1, 1), to = scope === 'month' ? ymd(curY, curM, lastDay(curY, curM)) : ymd(curY, 12, 31);
-  $('o_body').innerHTML = '오더 주문을 불러오는 중…';
-  var acc = [];
-  function page(i) {
-    orderClient().from('orders').select('date,quantity,unit_price,is_paid,is_card').like('date', pat).range(i, i + 999).then(function (r) {
-      if (r.error) { orderLoginForm('오더 데이터를 못 읽었어요: ' + r.error.message); return; }
-      acc = acc.concat(r.data || []);
-      if ((r.data || []).length === 1000) page(i + 1000); else build();
-    });
-  }
-  function build() {
-    var sums = {}, keys = [], unpaid = 0, n = 0;
-    for (var i = 0; i < acc.length; i++) {
-      var o = acc[i], v = (Number(o.quantity) || 0) * (Number(o.unit_price) || 0);
-      if (!o.is_paid) { unpaid += v; continue; }
-      var p = String(o.date).split('-'); if (p.length < 3) continue;
-      var d = ymd(2000 + parseInt(p[0], 10), parseInt(p[1], 10), parseInt(p[2], 10)), k = d + '|' + (o.is_card ? '카드' : '계좌이체');
-      if (!(k in sums)) { sums[k] = { v: 0, n: 0 }; keys.push(k); }
-      sums[k].v += v; sums[k].n++; n++;
-    }
-    var recs = [], tot = 0;
-    for (var j = 0; j < keys.length; j++) {
-      var s = sums[keys[j]], kk = keys[j].split('|');
-      if (s.v <= 0) continue;
-      tot += s.v;
-      recs.push({ d: kk[0], kind: 'in', cat: ORDER_CH, pay: kk[1], amount: s.v, memo: '오더 ' + s.n + '줄 자동', source: 'order' });
-    }
-    sb.from('ledger').delete().eq('source', 'order').gte('d', from).lte('d', to).then(function (r) {
-      if (r.error) { $('o_body').innerHTML = '기존 오더 매출을 정리하지 못했어요: ' + esc(r.error.message); return; }
-      if (!recs.length) { finish(0, 0); return; }
-      sb.from('ledger').insert(recs).then(function (r2) {
-        if (r2.error) { $('o_body').innerHTML = '저장 실패: ' + esc(r2.error.message); return; }
-        finish(recs.length, tot);
-      });
-    });
-    function finish(days, total) {
-      $('o_body').innerHTML = '<p><b>' + days + '건</b> (날짜·결제별) · 매출 <b>' + won(total) + '</b>을 넣었어요.</p>' + (unpaid ? '<p class="note">입금 확인 전 주문 ' + won(unpaid) + '은 빠졌어요. 입금 확인 후 다시 가져오면 들어가요.</p>' : '') + '<div class="btns"><button class="pri" onclick="closeModal()">확인</button></div>';
-      loadMonth(); if (view === 'year') loadYear();
-    }
-  }
-  page(0);
+  var body = scope === 'year' ? { from: ymd(curY, 1, 1), to: ymd(curY, 12, 31) } : {};
+  $('o_body').innerHTML = '<p class="note">오더에서 가져오는 중…</p>';
+  sb.functions.invoke('order-sync', { body: body }).then(function (r) {
+    var d = r.data || {};
+    if (r.error || !d.ok) { $('o_body').innerHTML = '<p class="err">동기화하지 못했어요: ' + esc((d && d.error) || (r.error && r.error.message) || '알 수 없는 오류') + '</p><div class="btns"><button onclick="closeModal()">닫기</button></div>'; return; }
+    $('o_body').innerHTML = '<p>' + esc(d.from) + ' ~ ' + esc(d.to) + '<br><b>' + d.rows + '건</b>(날짜·결제별) · 오더 매출 <b>' + won(d.total) + '</b> 반영했어요.</p>' + (d.unpaid ? '<p class="note">입금 확인 전 ' + won(d.unpaid) + '은 빠졌어요. 입금 확인되면 자동으로 들어와요.</p>' : '') + '<div class="btns"><button class="pri" onclick="closeModal()">확인</button></div>';
+    loadMonth(); syncStatus(); if (view === 'year') loadYear();
+  });
 }
+
 /* ---------- 모달 ---------- */
 function openModal(html) { $('mbox').innerHTML = html; $('modal').className = 'modal'; }
 function closeModal() { $('modal').className = 'modal hide'; }
