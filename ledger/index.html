@@ -37,7 +37,7 @@ header{position:sticky;top:0;z-index:5;background:var(--ink);color:#fff}
 .who{font-size:12px;color:#bdbdbd}
 header .out{background:transparent;color:#fff;border-color:#555;height:34px;font-size:13px}
 nav{max-width:1240px;margin:0 auto;display:flex;gap:4px;padding:0 12px;overflow-x:auto}
-nav button{background:transparent;border:0;border-bottom:3px solid transparent;border-radius:0;color:#bdbdbd;height:42px;padding:0 12px}
+nav button{background:transparent;border:0;border-bottom:3px solid transparent;border-radius:0;color:#bdbdbd;height:42px;padding:0 12px;flex:none;white-space:nowrap}
 nav button.on{color:#fff;border-bottom-color:#fff;font-weight:700}
 main{max-width:1240px;margin:0 auto;padding:16px}
 .grid{display:grid;gap:14px}
@@ -96,6 +96,31 @@ tr.total td{font-weight:700;border-top:2px solid var(--ink)}
 .chips span{display:inline-flex;align-items:center;gap:4px;background:var(--soft);border-radius:20px;padding:4px 6px 4px 12px;font-size:13px}
 .chips span button{height:24px;width:24px;padding:0;border:0;background:transparent;color:var(--sub)}
 .note{font-size:13px;color:var(--sub)}
+
+/* 사용법 */
+.ghead{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:4px 0 14px}
+.ghead h2{margin:0;font-size:clamp(22px,3vw,30px);font-weight:900;letter-spacing:-.5px}
+.ghead p{margin:4px 0 0;color:var(--sub);font-size:14px}
+.flow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--ink);color:#fff;border-radius:16px;padding:14px 18px;margin-bottom:14px;font-size:14px}
+.flow b{background:#fff;color:var(--ink);border-radius:8px;padding:3px 10px}
+.flow span{color:#9a9a9a}
+.gg{columns:2 420px;column-gap:14px}
+.gc{background:#fff;border:1px solid var(--line);border-radius:16px;padding:0;overflow:hidden;break-inside:avoid;margin:0 0 14px;display:block}
+.gc summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:56px minmax(0,1fr);gap:14px;align-items:center;padding:18px}
+.gc summary::-webkit-details-marker{display:none}
+.gc summary:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+.gi{width:56px;height:56px;border-radius:14px;background:var(--soft);display:flex;align-items:center;justify-content:center;position:relative}
+.gi svg{width:30px;height:30px;stroke:var(--ink);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.gi i{position:absolute;top:-6px;left:-6px;width:22px;height:22px;border-radius:50%;background:var(--ink);color:#fff;font-style:normal;font-size:12px;font-weight:900;display:flex;align-items:center;justify-content:center}
+.gt b{display:block;font-size:16px;line-height:1.3}
+.gt small{display:block;color:var(--sub);font-size:13px;margin-top:3px;line-height:1.4}
+.st{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:20px;margin-top:6px}
+.st.on{background:var(--ink);color:#fff}.st.wip{background:#fff;border:1px dashed #999;color:var(--sub)}.st.later{background:var(--soft);color:var(--sub)}
+.gb{padding:0 18px 18px;font-size:14px;border-top:1px solid var(--soft)}
+.gb ol{margin:12px 0 0;padding-left:20px}.gb li{margin:5px 0}
+.gb .tip{margin-top:10px;background:var(--soft);border-radius:10px;padding:9px 12px;font-size:13px;color:#3a3a3a}
+.gb button{margin-top:12px}
+.gc[open] .gi{background:var(--ink)}.gc[open] .gi svg{stroke:#fff}.gc[open] .gi i{background:#fff;color:var(--ink)}
 @media (max-width:900px){.frm,.frm5{grid-template-columns:repeat(2,minmax(0,1fr))}.frm5>div:first-child,.frm5>div:last-child{grid-column:1/-1}.frm5 button{width:100%}.frm .wide{grid-column:1/-1}.g2{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:640px){
  .g3{grid-template-columns:minmax(0,1fr)}.gh{grid-template-columns:minmax(0,1fr)}
@@ -142,6 +167,7 @@ tr.total td{font-weight:700;border-top:2px solid var(--ink)}
    <button id="t_fixed" onclick="go('fixed')">고정비</button>
    <button id="t_year" onclick="go('year')">연간</button>
    <button id="t_set" onclick="go('set')">항목 설정</button>
+   <button id="t_guide" onclick="go('guide')">사용법</button>
   </nav>
  </header>
 
@@ -234,6 +260,27 @@ tr.total td{font-weight:700;border-top:2px solid var(--ink)}
    </div>
   </section>
 
+  <!-- 사용법 -->
+  <section id="v_guide" class="hide">
+   <div class="ghead"><div><h2>순이익 제대로 잡는 법</h2><p>매출은 자동으로 들어와요. 이제 <b>지출만 채우면</b> 진짜 순이익이 보여요. 카드를 누르면 방법이 펼쳐져요.</p></div></div>
+   <div class="flow"><b>오더 매출</b><span>30분마다 자동 →</span><b>가계부</b><span>← 지출 1~6번으로 채우기</span><span>→ 실시간 →</span><b>판매허브 세무</b></div>
+   <div class="gg">
+    <details class="gc"><summary><span class="gi"><i>1</i><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="4" width="18" height="24" rx="2"/><path d="M9 10h10M9 15h10M9 20h6"/><path d="M22 18v10M18 24l4 4 4-4"/></svg></span><span class="gt"><b>홈택스 엑셀로 지출 넣기</b><small>사업용 카드·현금영수증·세금계산서를 한 번에</small><span class="st wip">준비 중</span></span></summary>
+     <div class="gb"><ol><li>홈택스에 로그인해서 <b>조회/발급</b> 메뉴로 가요</li><li><b>사업용 신용카드</b> 사용내역, <b>현금영수증(지출증빙)</b> 매입내역, <b>전자세금계산서</b> 매입 목록을 조회해요</li><li>각각 <b>엑셀 내려받기</b>를 눌러요 (한 달에 한 번이면 충분해요)</li><li>기능이 완성되면 <b>입력·내역 → 엑셀 올리기</b>로 넣어요. 거래처는 자동으로 분류돼요 (CJ대한통운→택배비, SKT→통신비 등)</li></ol><div class="tip">지금은 <b>입력·내역</b>에서 지출로 직접 넣어주세요. 증빙을 "카드·현금영수증·세금계산서"로 골라야 세금 계산이 정확해요. 홈택스 메뉴 이름은 개편 때 조금 바뀔 수 있어요.</div><button onclick="go('entry')">입력·내역으로 →</button></div></details>
+    <details class="gc"><summary><span class="gi"><i>2</i><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="8" width="26" height="17" rx="3"/><path d="M3 13h26M8 20h5"/><circle cx="23" cy="20" r="2.5"/></svg></span><span class="gt"><b>카드 수수료</b><small>오더 카드 매출의 수수료를 지출로</small><span class="st wip">준비 중</span></span></summary>
+     <div class="gb"><ol><li>오더에서 카드로 받은 매출은 가계부에 <b>"카드"</b>로 자동으로 들어와요</li><li>기능이 완성되면 카드 매출 × <b>1.3%</b>가 "카드수수료" 지출로 자동으로 들어가요</li></ol><div class="tip">지금은 한 달에 한 번, 카드사 정산 내역의 수수료 합계를 지출 <b>플랫폼수수료</b> 항목으로 넣어주세요.</div><button onclick="go('entry')">입력·내역으로 →</button></div></details>
+    <details class="gc"><summary><span class="gi"><i>3</i><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 9h15v13H3zM18 13h6l4 5v4h-10"/><circle cx="8" cy="24" r="2.5"/><circle cx="23" cy="24" r="2.5"/></svg></span><span class="gt"><b>택배비</b><small>고객에게 받은 택배비 ≠ 내가 낸 택배비</small><span class="st on">지금 사용</span></span></summary>
+     <div class="gb"><ol><li>오더에서 받은 택배비는 <b>매출</b>로 이미 잡혀 있어요</li><li>CJ에 실제로 낸 돈은 <b>지출 → 택배·배송비</b>로 넣어요</li><li><b>카드로 결제</b>하면 → 1번 홈택스 엑셀로 함께 들어와요</li><li><b>월 정산</b>(세금계산서)이면 → 매달 정산 금액을 한 번에 넣고, 증빙은 "세금계산서"를 골라요</li></ol><div class="tip">금액이 매달 비슷하면 4번 고정비에 등록해두고, 실제 금액만 고쳐도 돼요.</div><button onclick="go('entry')">지출 넣으러 가기 →</button></div></details>
+    <details class="gc"><summary><span class="gi"><i>4</i><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="6" width="22" height="21" rx="3"/><path d="M5 12h22M11 3v6M21 3v6"/><path d="M12 19a4 4 0 1 0 1.2-2.8M12 15v2.5h2.5"/></svg></span><span class="gt"><b>고정비 한 번만 등록</b><small>월세·통신비·구독료는 버튼 하나로</small><span class="st on">지금 사용</span></span></summary>
+     <div class="gb"><ol><li><b>고정비</b> 탭에서 이름·항목·증빙·금액·매달 나가는 날을 넣고 <b>등록</b>해요</li><li>매달 초에 <b>"○월에 ○건 넣기"</b> 버튼만 눌러요</li><li>이미 넣은 달은 다시 들어가지 않아요. 잠시 안 나가는 건 <b>쉬기</b>를 눌러요</li></ol><div class="tip">월세·통신비·차량 할부·프로그램 구독·보험료처럼 매달 같은 돈이 대상이에요.</div><button onclick="go('fixed')">고정비 등록하기 →</button></div></details>
+    <details class="gc"><summary><span class="gi"><i>5</i><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4 3 27h26z"/><path d="M16 13v6M16 23v.5"/></svg></span><span class="gt"><b>지출 빠짐 확인</b><small>순이익이 부풀려졌는지 점검</small><span class="st wip">준비 중</span></span></summary>
+     <div class="gb"><ol><li><b>월간 대시보드</b>에서 지출이 매출에 비해 너무 작은지 봐요</li><li>상품을 사입해서 파는 구조라면 지출이 매출의 <b>절반 이상</b>인 게 보통이에요</li><li>기능이 완성되면 매출은 있는데 지출이 비어 있는 달에 <b>경고</b>가 자동으로 떠요</li></ol><div class="tip">지출이 0원인 달의 순이익은 "매출"과 같아요. 신고나 판단에 쓰기 전에 꼭 확인하세요.</div><button onclick="go('month')">대시보드 보기 →</button></div></details>
+    <details class="gc"><summary><span class="gi"><i>6</i><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 10 16 4l12 6v13l-12 6-12-6z"/><path d="M4 10l12 6 12-6M16 16v13"/></svg></span><span class="gt"><b>재고 반영</b><small>남은 상품만큼 순이익 바로잡기</small><span class="st wip">준비 중</span></span></summary>
+     <div class="gb"><ol><li>사입한 상품이 다 팔리지 않으면, 그달 순이익은 실제보다 <b>작게</b> 보여요</li><li><b>연말(12월 31일)</b>에 남은 재고를 사입가 기준으로 계산해요</li><li>기능이 완성되면 이 금액을 한 번만 넣으면 연간 순이익이 맞춰져요</li></ol><div class="tip">지금은 남은 재고 금액을 따로 적어두고, 종합소득세 신고 때 세무사에게 알려주세요.</div></div></details>
+    <details class="gc"><summary><span class="gi"><i>7</i><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 26h24"/><rect x="7" y="16" width="4" height="10"/><rect x="14" y="11" width="4" height="15"/><rect x="21" y="6" width="4" height="20"/></svg></span><span class="gt"><b>상품별 마진</b><small>어떤 상품이 남는 장사인지</small><span class="st later">나중에</span></span></summary>
+     <div class="gb"><ol><li>오더에 <b>상품 원가</b> 표가 이미 준비돼 있어요</li><li>상품번호별 사입가를 넣으면 상품마다 판매가 − 원가 = 마진을 볼 수 있어요</li><li>상품이 많아서(904개) 입력량이 많아요. 잘 팔리는 상품부터 넣는 걸 추천해요</li></ol><div class="tip">1~4번으로 전체 순이익을 먼저 맞춘 다음에 해도 늦지 않아요.</div></div></details>
+   </div>
+  </section>
   <!-- 설정 -->
   <section id="v_set" class="hide">
    <div class="grid gh">
@@ -424,7 +471,7 @@ function fillSelects() {
 /* ---------- 화면 전환 ---------- */
 function go(v) {
   view = v;
-  var all = ['month', 'entry', 'fixed', 'year', 'set'];
+  var all = ['month', 'entry', 'fixed', 'year', 'set', 'guide'];
   for (var i = 0; i < all.length; i++) {
     $('v_' + all[i]).className = all[i] === v ? '' : 'hide';
     $('t_' + all[i]).className = all[i] === v ? 'on' : '';
