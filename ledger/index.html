@@ -138,6 +138,23 @@ tr.total td{font-weight:700;border-top:2px solid var(--ink)}
 }
 .ohlogo{display:inline-flex;align-items:center;flex:none;font-weight:900;letter-spacing:-.03em;font-size:14px;line-height:1;padding:5px 8px 5px 9px;border-radius:9px;border:1.5px solid currentColor;white-space:nowrap;vertical-align:middle;font-family:inherit}.ohlogo b{color:#e9789a;font-weight:900}.ohlogo.big{font-size:18px;padding:8px 13px}.brand .ohlogo{font-size:13px;padding:4px 7px;margin-right:4px}
 </style>
+<!--card-sms--><style id="card-sms-css">
+.cs h3{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.cs textarea{font:inherit;font-size:16px;width:100%;min-height:76px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:inherit;resize:vertical;display:block}
+.cs textarea:focus{outline:2px solid var(--ink);outline-offset:1px}
+.cs .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.cs .st{font-size:12px;font-weight:400;color:var(--sub);margin-left:auto}
+.cs .st i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#c4c4c4;margin-right:5px}.cs .st.on i{background:#2f7d4f}
+.cs .it{display:grid;grid-template-columns:24px 96px minmax(0,1fr) 170px 110px;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.cs .it input[type=checkbox]{width:20px;height:20px;padding:0}.cs .it select{height:36px;font-size:14px}.cs .it b{text-align:right}
+.cs .it.no{display:block;color:var(--sub);font-size:13px}
+.cs details{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}.cs summary{cursor:pointer;font-weight:700;padding:4px 0}
+.cs .url{display:flex;gap:6px;margin:8px 0}.cs .url input{font-size:13px}.cs .url input[readonly]{background:var(--soft)}
+.cs ol{margin:10px 0;padding-left:20px}.cs li{margin:6px 0}
+.cs .seg{max-width:260px;margin:10px 0}
+.tag.cd{background:#fff;border:1px solid #2f7d4f;color:#2f7d4f}
+@media(max-width:700px){.cs .it{grid-template-columns:24px minmax(0,1fr) auto}.cs .it .w{grid-column:2;grid-row:2;color:var(--sub);font-size:12.5px}.cs .it select{grid-column:2/4;grid-row:3}.cs .it b{grid-column:3;grid-row:1}.cs .it .n{grid-column:2;grid-row:1}.cs .st{margin-left:0;width:100%}}
+</style><!--/card-sms-->
 </head>
 <body>
 
@@ -210,6 +227,15 @@ tr.total td{font-weight:700;border-top:2px solid var(--ink)}
     <label class="chk" id="f_free_w"><input type="checkbox" id="f_free"> 면세 상품 매출 (농산물·도서 등 부가세 없는 상품)</label>
     <div id="f_warn"></div>
    </div>
+<!--card-sms-->   <div class="card cs" style="margin-top:14px">
+    <h3>카드 문자 자동 입력 <span class="st" id="cs_st"></span></h3>
+    <textarea id="cs_txt" data-koi="off" placeholder="카드 승인 문자나 알림을 복사해서 여기에 붙여 넣으세요 (여러 건도 한 번에)" oninput="csRead()"></textarea>
+    <div id="cs_list"></div>
+    <details id="cs_d" ontoggle="if(this.open)csLoad(1)"><summary>폰을 연결하면 카드를 쓸 때마다 저절로 들어와요</summary>
+     <div id="cs_set"></div>
+    </details>
+   </div>
+<!--/card-sms-->
    <div class="toolbar">
     <div class="seg" style="width:240px"><button id="q_all" class="on" onclick="setFilter('all')">전체</button><button id="q_in" onclick="setFilter('in')">매출</button><button id="q_out" onclick="setFilter('out')">지출</button></div>
     <input id="q_txt" placeholder="메모·항목 검색" style="max-width:220px" oninput="renderList()">
@@ -281,6 +307,9 @@ tr.total td{font-weight:700;border-top:2px solid var(--ink)}
      <div class="gb"><ol><li>사입한 상품이 다 팔리지 않으면, 그달 순이익은 실제보다 <b>작게</b> 보여요</li><li><b>연말(12월 31일)</b>에 남은 재고를 사입가 기준으로 계산해요</li><li>기능이 완성되면 이 금액을 한 번만 넣으면 연간 순이익이 맞춰져요</li></ol><div class="tip">지금은 남은 재고 금액을 따로 적어두고, 종합소득세 신고 때 세무사에게 알려주세요.</div></div></details>
     <details class="gc"><summary><span class="gi"><i>7</i><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 26h24"/><rect x="7" y="16" width="4" height="10"/><rect x="14" y="11" width="4" height="15"/><rect x="21" y="6" width="4" height="20"/></svg></span><span class="gt"><b>상품별 마진</b><small>어떤 상품이 남는 장사인지</small><span class="st later">나중에</span></span></summary>
      <div class="gb"><ol><li>오더에 <b>상품 원가</b> 표가 이미 준비돼 있어요</li><li>상품번호별 사입가를 넣으면 상품마다 판매가 − 원가 = 마진을 볼 수 있어요</li><li>상품이 많아서(904개) 입력량이 많아요. 잘 팔리는 상품부터 넣는 걸 추천해요</li></ol><div class="tip">1~4번으로 전체 순이익을 먼저 맞춘 다음에 해도 늦지 않아요.</div></div></details>
+<!--card-sms-->    <details class="gc"><summary><span class="gi"><i>8</i><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="9" y="3" width="14" height="26" rx="3"/><path d="M13 10h6M13 14h6M13 18h4M14.5 25.5h3"/></svg></span><span class="gt"><b>카드 문자 자동 입력</b><small>카드를 쓰면 지출이 저절로</small><span class="st on">지금 사용</span></span></summary>
+     <div class="gb"><ol><li><b>바로 쓰기</b>: 카드 승인 문자를 복사해 <b>입력·내역 → 카드 문자 자동 입력</b>에 붙여 넣고 「지출로 넣기」를 눌러요. 여러 건도 한 번에 돼요</li><li><b>저절로 받기</b>: 같은 칸의 「폰을 연결하면…」을 펼쳐 <b>연결 주소 만들기</b> → 갤럭시·아이폰 순서대로 한 번만 넣어요</li><li>내 번호로 <b>「승인 연결시험」</b> 문자를 보내 「연결 시험 성공」이 뜨는지 봐요</li><li>항목이 다르면 그 줄을 <b>수정</b>해요. 다음부터 같은 가맹점은 고친 항목으로 들어가요</li><li>같은 결제가 문자와 앱 알림으로 두 번 와도 <b>한 번만</b> 들어가고, <b>승인취소</b> 문자가 오면 원래 줄에서 빠져요</li></ol><div class="tip">개인 카드도 쓰는 폰이면 「받을 카드」에 사업용 카드 끝 4자리를 넣어 주세요. 해외 결제는 원화 금액이 문자에 없어서 직접 넣어야 해요. 카드값을 홈택스·카드사 내역으로 또 넣으면 두 번 잡혀요.</div><button onclick="go('entry')">카드 문자 넣으러 가기 →</button></div></details>
+<!--/card-sms-->
    </div>
   </section>
   <!-- 설정 -->
@@ -410,7 +439,7 @@ function afterLogin(user) {
     me = r.data; me.user_id = user.id;
     $('who').textContent = (me.name || me.login_id) + (me.role === 'owner' ? ' · 대표' : ' · 직원');
     $('login').className = 'hide'; $('app').className = '';
-    loadConfig(function () { fillSelects(); loadMonth(); loadFixed(); });
+    loadConfig(function () { fillSelects(); loadMonth(); loadFixed(); csLoad(); });
   });
 }
 function showLogin() { $('login').className = ''; $('app').className = 'hide'; }
@@ -740,7 +769,7 @@ function renderList() {
     if (filter !== 'all' && r.kind !== filter) continue;
     if (q && (r.cat + ' ' + (r.memo || '') + ' ' + (pp || '')).indexOf(q) < 0) continue;
     cnt++; if (r.kind === 'in') ti += Number(r.amount); else to += Number(r.amount);
-    var src = r.src === 'tax' ? ' <span class="tag t">세무 입력</span>' : r.source === 'order' ? ' <span class="tag ord">오더 자동</span>' : r.fixed_id ? ' <span class="note">(고정비)</span>' : '';
+    var src = r.src === 'tax' ? ' <span class="tag t">세무 입력</span>' : r.source === 'order' ? ' <span class="tag ord">오더 자동</span>' : r.source === 'card' ? ' <span class="tag cd">카드 자동</span>' : r.fixed_id ? ' <span class="note">(고정비)</span>' : '';
     var weak = r.kind === 'out' && (pp === '간이영수증' || pp === '없음') && Number(r.amount) > 30000 && !WEAK_EXEMPT[r.cat];
     h += '<tr><td class="num">' + r.d.substr(5).replace('-', '/') + '</td><td><span class="tag' + (r.kind === 'out' ? ' o' : '') + '">' + (r.kind === 'in' ? '매출' : '지출') + '</span></td><td>' + esc(r.cat) + src + '</td>';
     h += '<td class="memo">' + (pp ? esc(pp) : '<span style="color:#b42318">미입력</span>') + (r.free ? ' · 면세' : '') + (weak ? ' <span style="color:#b42318">⚠ 가산세 주의</span>' : '') + '</td><td class="memo">' + esc(r.memo) + '</td>';
@@ -851,7 +880,7 @@ function exportCsv(scope) {
     var lines = ['날짜,구분,항목,결제·증빙,면세,금액,메모,입력한 곳'];
     for (var i = 0; i < list.length; i++) {
       var r = list[i];
-      lines.push([r.d, r.kind === 'in' ? '매출' : '지출', q(r.cat), q(r.kind === 'in' ? r.pay : r.proof), r.free ? 'Y' : '', r.amount, q(r.memo), r.src === 'tax' ? '세무' : r.source === 'order' ? '오더 자동' : '가계부'].join(','));
+      lines.push([r.d, r.kind === 'in' ? '매출' : '지출', q(r.cat), q(r.kind === 'in' ? r.pay : r.proof), r.free ? 'Y' : '', r.amount, q(r.memo), r.src === 'tax' ? '세무' : r.source === 'order' ? '오더 자동' : r.source === 'card' ? '카드 자동' : '가계부'].join(','));
     }
     var blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
     var a = document.createElement('a');
@@ -886,6 +915,168 @@ function orderImport(scope) {
   });
 }
 
+/*card-sms*/
+/* ---------- 카드 문자·알림 → 지출 (scripts/card_sms.py) ---------- */
+/* 카드 문자·알림 한 건 읽기 — 가계부 화면(붙여넣기)과 서버(edge function ledger-card)가 같은 코드를 써요 (scripts/card_sms.py 가 넣음)
+   cardSmsParse(글, 지금) → { ok:true, d, hm, amount, vendor, card, cancel, cat }  또는  { ok:false, why } */
+var CARD_CATS = [
+  ['택배·배송비', /대한통운|CJ ?로지스|한진택배|롯데택배|로젠|우체국|우편|택배|퀵서비스|배송/i],
+  ['포장재', /포장|박스|봉투|패키지/],
+  ['광고·마케팅', /메타|META|FACEBK|페이스북|인스타|구글 ?애즈|GOOGLE ?ADS|광고|틱톡|TIKTOK/i],
+  ['통신비', /SK ?텔레콤|SKT|KT(?![A-Z&])|LG ?U|유플러스|통신|알뜰폰/i],
+  ['차량·유류비', /주유|에너지|칼텍스|S-?OIL|오일|현대오일|충전소|주차|하이패스|도로공사|톨게이트|카센터|정비|세차/i],
+  ['상품매입', /도매|사입|신상마켓|동대문|남대문|의류|어패럴|1688|알리바바|ALIBABA|타오바오/i],
+  ['소모품', /다이소|문구|오피스디포|알파문고|쿠팡|이마트|홈플러스|코스트코/],
+  ['세금과공과', /국세|지방세|세무서|구청|시청|위택스|홈택스/],
+  ['4대보험', /건강보험|국민연금|고용보험|산재보험/],
+  ['임차료', /임대|월세|관리비/],
+  ['복리후생비', /식당|김밥|커피|스타벅스|카페|투썸|이디야|메가엠지씨|컴포즈|배달의민족|우아한형제|요기요|버거|맥도날드|치킨|피자|분식|편의점|GS25|CU(?![A-Z])|씨유|세븐일레븐|이마트24/i]
+];
+function cardCat(v) { for (var i = 0; i < CARD_CATS.length; i++) if (CARD_CATS[i][1].test(v || '')) return CARD_CATS[i][0]; return '기타'; }
+function cardSmsParse(text, now) {
+  var no = function (why) { return { ok: false, why: why }; }, p2 = function (n) { n = +n; return (n < 10 ? '0' : '') + n; };
+  var s = String(text || '').replace(/[\u200b\ufeff]/g, '').replace(/[\u00a0\u3000]/g, ' ').replace(/\r/g, '').replace(/，/g, ',').replace(/（/g, '(').replace(/）/g, ')');
+  if (!s.trim()) return no('빈 글');
+  if (/인증 ?번호|본인 ?확인/.test(s)) return no('인증번호 문자');
+  if (/거절|승인 ?불가|한도 ?초과|잔액 ?부족|결제 ?실패|승인 ?실패/.test(s)) return no('승인되지 않은 결제');
+  if (/청구|명세서|결제 ?예정|결제 ?대금|납부 ?(안내|예정|기한)|자동 ?납부 ?신청/.test(s)) return no('청구·결제 예정 안내');
+  if (/정산|새 ?주문|주문 ?접수|판매 ?대금|블로그페이|BLOGPAY/i.test(s)) return no('판매·정산 알림 (지출 아님)');
+  if (/^\s*\(?광고\)?/.test(s.replace(/\[[^\]]*\]/g, ''))) return no('광고');
+  if (/입금/.test(s) && !/승인/.test(s)) return no('입금 알림');
+  if (!/승인|결제|일시불|할부|체크카드|카드 ?사용|이용 ?금액|사용 ?금액|취소/.test(s)) return no('카드 결제 문자가 아니에요');
+  var cancel = /취소|환불/.test(s);
+  /* 카드 이름 */
+  var card = '', cm = s.match(/(KB국민|국민|신한|삼성|현대|롯데|하나|우리|NH농협|농협|NH|BC|비씨|씨티|카카오뱅크|카카오페이|토스뱅크|토스|케이뱅크|네이버페이|IBK기업|기업|새마을금고|MG|신협|우체국|수협|광주|전북|제주|SC제일)\s?(?:은행)?\s?(체크)?(?:카드)?/);
+  if (cm) card = cm[1].replace(/^KB국민$/, '국민').replace(/^(NH농협|NH)$/, '농협').replace(/^BC$/, '비씨').replace(/^IBK기업$/, '기업') + (/체크/.test(s) ? '체크' : /페이|뱅크|토스/.test(cm[1]) ? '' : '카드');
+  /* 누적·잔액·한도 같은 숫자는 먼저 지워요 (결제 금액으로 착각하지 않게) */
+  var t = s.replace(/(총 ?누적|누적|잔액|잔여 ?한도|이용 ?가능|한도|포인트|적립|캐시백|할인|이번 ?달|월 ?누계|누계)[^\n\d]{0,12}[\d,]+ ?(원|P|점)?/gi, '\n');
+  if (/(USD|US\$|JPY|CNY|EUR|GBP|HKD|VND|THB|[$¥€£]) ?[\d,]+(\.\d+)?|[\d,]+\.\d{2} ?(USD|CNY|EUR|GBP|HKD)/i.test(t) && !/[\d,]+ ?원/.test(t)) return no('해외 결제 (원화 금액이 없어요)');
+  /* 날짜·시각 */
+  now = now || new Date();
+  var k = new Date(now.getTime() + 9 * 3600e3), Y = k.getUTCFullYear(), M = k.getUTCMonth() + 1, D = k.getUTCDate(), hm = '', at = -1, m;
+  var y0 = 0, mo = 0, da = 0;
+  if ((m = t.match(/(20\d\d)[-./년] ?(\d{1,2})[-./월] ?(\d{1,2})일?/))) { y0 = +m[1]; mo = +m[2]; da = +m[3]; }
+  else if ((m = t.match(/(?:^|[^\d,.])(\d{1,2})[\/월.\-] ?(\d{1,2})일?(?=[ \n(]|\d\d:|$)/)) && +m[1] >= 1 && +m[1] <= 12 && +m[2] >= 1 && +m[2] <= 31) { mo = +m[1]; da = +m[2]; }
+  else m = null;
+  if (m) { t = t.replace(m[0], '\u0001'); }
+  var h = t.match(/(오전|오후)? ?(\d{1,2}):(\d{2})(:\d{2})?/);
+  if (h && +h[2] < 24 && +h[3] < 60) { var hh = +h[2]; if (h[1] === '오후' && hh < 12) hh += 12; if (h[1] === '오전' && hh === 12) hh = 0; hm = p2(hh) + ':' + h[3]; t = t.replace(h[0], '\u0001'); }
+  if (mo) {
+    if (!y0) { y0 = Y; if (Date.UTC(y0, mo - 1, da) > Date.UTC(Y, M - 1, D) + 864e5 * 2) y0--; }
+  } else { y0 = Y; mo = M; da = D; }
+  var chk = new Date(Date.UTC(y0, mo - 1, da)); if (chk.getUTCMonth() !== mo - 1) return no('날짜를 못 읽었어요');
+  /* 금액: 「○원」 먼저, 없으면 쉼표 있는 숫자 */
+  var a = t.match(/([\d,]*\d) ?원/) || t.match(/(?:^|[\s\u0001)])(\d{1,3}(?:,\d{3})+)(?=[\s\n(]|$)/);
+  if (!a) return no('금액을 못 찾았어요');
+  var amount = parseInt(a[1].replace(/,/g, ''), 10);
+  if (!amount || amount > 1e9) return no('금액을 못 찾았어요');
+  t = t.replace(a[0], '\n');
+  /* 가맹점: 나머지 낱말을 다 지우고 남은 것. 날짜·시각 뒤에 있는 것을 먼저 골라요 */
+  t = t.replace(/\[[^\]\n]*\]/g, '\n')
+    .replace(/[가-힣]\*+[가-힣]{0,2} ?님?|[가-힣]{2,4} ?(고객)?님(?=[\s,(]|$)/g, '\n')
+    .replace(/(KB국민|국민|신한|삼성|현대|롯데|하나|우리|NH농협|농협|NH|BC|비씨|씨티|카카오뱅크|카카오페이|토스뱅크|토스|케이뱅크|네이버페이|IBK기업|기업|SC제일)\s?(은행)? ?(?:[A-Z]{1,4}\d? ?)?(신용|체크)?(카드)?(?=[\s\d(*\[]|승인|취소|결제|체크|사용|$)( ?\(?[\d*]{2,}\)?)?/g, '\n')
+    .replace(/(신용|체크|법인|개인|기업)? ?카드 ?(출금|결제|승인|사용)?(?=[\s\d(*]|$)/g, '\n')
+    .replace(/(해외|국내|온라인|자동)? ?(부분 ?)?(승인|결제|사용|이용|매입|취소|환불) ?(이|가)? ?(금액|내역|안내|알림|완료|취소|접수|처리)?(되었|됐|했)?(습니다|어요|음)?(?=[\s\u0001().,:!|\d]|$)/g, '\n')
+    .replace(/일시불|할부 ?\d* ?개월|\d+ ?개월( ?할부)?|할부|체크(?=[\s\n]|$)|금액|가맹점(명)?|사용처|거래처|일시(?=[\s:]|$)|승인 ?번호 ?:? ?\d+/g, '\n')
+    .replace(/https?:\S+|\d{2,4}-\d{3,4}-\d{4}/g, '\n')
+    .replace(/\(?[\d]*\*+[\d*]*\)?|\(\d{3,4}\)/g, '\n')
+    .replace(/\(\s*\)/g, '\n');
+  var clean = function (x) { return x.replace(/[|:]/g, '\n').split('\n').map(function (v) { return v.replace(/^[\s,.\-·/()]+|[\s,.\-·/(]+$/g, '').replace(/^\d{3,4}$/, '').replace(/ {2,}/g, ' ').trim(); }).filter(function (v) { return v.length > 1 && !/^[\d,.\s]+$/.test(v) && !/^(에서|으로|입니다|님)$/.test(v); }); };
+  var parts = t.split('\u0001'), after = parts.length > 1 ? clean(parts[parts.length - 1]) : [], all = clean(parts.join('\n'));
+  var vendor = (after[0] || all[0] || '').replace(/ ?에서$/, '').slice(0, 40);
+  return { ok: true, d: y0 + '-' + p2(mo) + '-' + p2(da), hm: hm, amount: amount, vendor: vendor, card: card, cancel: cancel, cat: cardCat(vendor) };
+}
+/* 여러 건을 한꺼번에 붙여 넣었을 때 나누기 */
+function cardSmsSplit(text) {
+  var s = String(text || '').replace(/\r/g, '');
+  var a = /\[(Web|국제)발신\]/i.test(s) ? s.split(/(?=\[(?:Web|국제)발신\])/i) : s.split(/\n\s*\n/);
+  if (a.length === 1) { var ls = s.split('\n').filter(function (x) { return x.trim(); }); if (ls.length > 1 && ls.every(function (x) { return /\d ?원/.test(x) && /승인|결제|취소/.test(x); })) a = ls; }
+  return a.filter(function (x) { return x.trim(); });
+}
+
+var csRows = [], csMe = null, csOs = /iPhone|iPad|Mac/i.test(navigator.userAgent) ? 'i' : 'g', csSeen = null, csBusy = false;
+function csRead() {
+  var t = $('cs_txt').value, a = cardSmsSplit(t), h = '', n = 0;
+  csRows = [];
+  for (var i = 0; i < a.length; i++) {
+    var p = cardSmsParse(a[i]); csRows.push(p);
+    if (!p.ok) { h += '<div class="it no">넣지 않아요: ' + esc(p.why) + ' · ' + esc(a[i].replace(/\s+/g, ' ').trim().slice(0, 40)) + '</div>'; continue; }
+    n++;
+    h += '<label class="it"><input type="checkbox" id="cs_c' + i + '" checked><span class="num w">' + p.d.substr(5).replace('-', '/') + (p.hm ? ' ' + p.hm : '') + '</span><span class="n">' + esc(p.vendor || '가맹점 모름') + (p.card ? ' <span class="note">' + esc(p.card) + '</span>' : '') + '</span>'
+      + (p.cancel ? '<span class="note">승인취소 → 원래 줄에서 빼요</span>' : '<select id="cs_k' + i + '" aria-label="지출 항목"><option value="">자동 (' + esc(p.cat) + ')</option>' + opts(CFG.outCats, '') + '</select>') + '<b class="num">' + (p.cancel ? '취소 ' : '') + comma(p.amount) + '</b></label>';
+  }
+  $('cs_list').innerHTML = h + (n ? '<div class="row"><button class="pri" id="cs_go" onclick="csSave()">지출로 넣기</button><button onclick="csClear()">지우기</button></div>' : '');
+}
+function csClear() { $('cs_txt').value = ''; csRead(); }
+function csSave() {
+  var out = [];
+  for (var i = 0; i < csRows.length; i++) { var p = csRows[i]; if (!p.ok || !$('cs_c' + i).checked) continue; var k = $('cs_k' + i); out.push({ d: p.d, hm: p.hm, amount: p.amount, vendor: p.vendor, card: p.card, cancel: p.cancel, cat: p.cat, pick: k ? k.value : '' }); }
+  if (!out.length) { toast('넣을 내역을 골라 주세요'); return; }
+  $('cs_go').disabled = true;
+  sb.rpc('ledger_card_paste', { p_rows: out }).then(function (r) {
+    if (r.error) { $('cs_go').disabled = false; toast('넣지 못했어요: ' + r.error.message); return; }
+    var c = { added: 0, dup: 0, canceled: 0, nocancel: 0 }; (r.data || []).forEach(function (x) { c[x.r]++; });
+    var m = []; if (c.added) m.push('지출 ' + c.added + '건을 넣었어요'); if (c.canceled) m.push('취소 ' + c.canceled + '건을 뺐어요'); if (c.dup) m.push(c.dup + '건은 이미 있어요'); if (c.nocancel) m.push('취소 ' + c.nocancel + '건은 원래 결제가 없어요');
+    csClear(); toast(m.join(' · ')); loadMonth();
+  });
+}
+function csUrl() { return SB_URL + '/functions/v1/ledger-card?k=' + csMe.key; }
+function csWhen(s) { var t = new Date(s), m = Math.round((new Date() - t) / 60000); return m < 1 ? '방금' : m < 60 ? m + '분 전' : (t.getMonth() + 1) + '/' + t.getDate() + ' ' + pad(t.getHours()) + ':' + pad(t.getMinutes()); }
+function csStatus() {
+  var on = csMe && csMe.key, el = $('cs_st');
+  el.className = 'st' + (on && csMe.last_at ? ' on' : '');
+  el.innerHTML = '<i></i>' + (!on ? '폰 연결 전' : !csMe.last_at ? '연결 주소 만듦 · 아직 받은 문자 없음' : '마지막 받음 ' + csWhen(csMe.last_at) + ' · ' + esc(csMe.last_note));
+}
+/* draw=1: 연결 칸도 다시 그리기. 새로 받은 것이 있으면 내역도 새로 */
+function csLoad(draw) {
+  if (csBusy) return; csBusy = true;
+  sb.rpc('ledger_card_me').then(function (r) {
+    csBusy = false;
+    if (r.error) { $('cs_st').textContent = ''; if (draw) $('cs_set').innerHTML = '<p class="note">연결 상태를 못 불러왔어요. 잠시 뒤 다시 열어 주세요.</p>'; return; }
+    csMe = r.data || {}; csStatus();
+    if (csSeen !== null && csMe.last_at && csMe.last_at !== csSeen && !editId && !$('f_amt').value) loadMonth();
+    csSeen = csMe.last_at || '';
+    if (draw) csDraw();
+  });
+}
+function csDo(what, only) {
+  sb.rpc('ledger_card_set', { p_do: what, p_only: only || null }).then(function (r) {
+    if (r.error) { toast('저장하지 못했어요: ' + r.error.message); return; }
+    csMe = r.data || {}; csStatus(); csDraw(); closeModal();
+    toast(what === 'only' ? '받을 카드를 저장했어요' : what === 'off' ? '연결을 끊었어요' : '연결 주소가 준비됐어요');
+  });
+}
+function csAsk(what) {
+  openModal('<h4>' + (what === 'off' ? '폰 연결을 끊을까요?' : '새 주소로 바꿀까요?') + '</h4><p class="note">' + (what === 'off' ? '이제 카드 문자가 저절로 들어오지 않아요. 이미 들어온 지출은 그대로 남아요.' : '지금 주소는 바로 막혀요. 폰마다 새 주소를 다시 붙여 넣어야 해요.') + '</p><div class="btns"><button onclick="closeModal()">취소</button><button class="pri" onclick="csDo(\'' + what + '\')">' + (what === 'off' ? '끊기' : '바꾸기') + '</button></div>');
+}
+function csCopy() {
+  var el = $('cs_url'); el.select();
+  var ok = function () { toast('주소를 복사했어요'); };
+  if (navigator.clipboard) navigator.clipboard.writeText(el.value).then(ok, function () { document.execCommand('copy'); ok(); }); else { document.execCommand('copy'); ok(); }
+}
+function csPhone(o) { csOs = o; csDraw(); }
+function csDraw() {
+  if (!csMe || !csMe.key) { $('cs_set').innerHTML = '<p class="note">내 가계부 전용 주소를 만들어 폰에 한 번만 넣으면 끝이에요. 갤럭시·아이폰 여러 대도 같은 주소로 돼요.</p><button class="pri" onclick="csDo(\'on\')">연결 주소 만들기</button>'; return; }
+  var g = '<ol><li>Play 스토어에서 <b>MacroDroid</b>를 깔고, 처음 열 때 묻는 <b>알림 접근</b>을 허용해요.</li>'
+    + '<li><b>매크로 추가 → 트리거 +</b> → 알림 → <b>알림 받음</b>. 앱은 <b>메시지</b>와 쓰는 <b>카드 앱</b>만 고르고, 내용은 <b>포함: 승인</b>으로 해요.</li>'
+    + '<li><b>액션 +</b> → 웹 → <b>HTTP 요청</b>. 방식은 <b>POST</b>, 주소에 위 주소를 붙여 넣어요.</li>'
+    + '<li><b>콘텐츠 본문</b> 탭에서 형식은 <b>text/plain</b>, 글 칸은 <b>…</b> 버튼으로 <b>알림 제목</b>과 <b>알림 내용</b>을 넣어요.</li>'
+    + '<li>이름을 「카드 가계부」로 저장해요. 폰 설정 → 배터리에서 MacroDroid를 <b>제한 없음</b>으로 하면 놓치지 않아요.</li></ol>';
+  var a = '<ol><li><b>단축어</b> 앱 → <b>자동화 → +</b> → <b>메시지</b>를 골라요.</li>'
+    + '<li>「메시지 내용」에 <b>승인</b>을 넣고(보낸 사람은 비워도 돼요) <b>즉시 실행</b>을 골라 다음으로 가요.</li>'
+    + '<li><b>새로운 빈 자동화</b> → 동작 <b>URL 콘텐츠 가져오기</b>를 넣고, 위 주소를 붙여 넣어요.</li>'
+    + '<li>동작의 <b>&gt;</b>를 눌러 방법 <b>POST</b>, 본문 요청 <b>JSON</b> → 새로운 필드 <b>텍스트</b> → 키는 <b>t</b>, 값은 <b>단축어 입력</b>을 골라 저장해요.</li>'
+    + '<li>카드 <b>앱 알림</b>은 iOS 27부터 돼요. 1번에서 메시지 대신 <b>알림</b> → 카드 앱을 고르고, 4번 값은 <b>알림 메시지</b>로 해요. 그 전 iOS는 카드사에서 <b>문자 알림</b>을 켜 주세요.</li></ol>';
+  $('cs_set').innerHTML = '<div class="url"><input id="cs_url" readonly value="' + esc(csUrl()) + '" onclick="this.select()"><button class="pri" onclick="csCopy()">주소 복사</button></div>'
+    + '<div class="seg"><button class="' + (csOs === 'g' ? 'on' : '') + '" onclick="csPhone(\'g\')">갤럭시</button><button class="' + (csOs === 'i' ? 'on' : '') + '" onclick="csPhone(\'i\')">아이폰</button></div>' + (csOs === 'g' ? g : a)
+    + '<p class="note"><b>잘 됐는지 보기</b>: 내 번호로 「승인 연결시험」이라고 문자를 보내요. 1분 안에 위에 「연결 시험 성공」이 보이면 끝이에요.</p>'
+    + '<label for="cs_only" style="font-size:13px;color:var(--sub)">받을 카드 (비우면 모두) — 사업용 카드만 받으려면 문자에 나오는 카드 이름이나 끝 4자리를 쉼표로</label><div class="url"><input id="cs_only" value="' + esc(csMe.only || '') + '" placeholder="예: 1234, 삼성"><button onclick="csDo(\'only\',$(\'cs_only\').value)">저장</button></div>'
+    + '<p class="note">이 주소는 지출을 넣는 데만 쓰이고 장부를 볼 수는 없어요. 그래도 남에게 보내지 마세요. 문자 원문은 저장하지 않아요.</p>'
+    + '<div class="row"><button class="sm" onclick="csLoad(1)">상태 새로고침</button><button class="sm" onclick="csAsk(\'new\')">새 주소로 바꾸기</button><button class="sm" onclick="csAsk(\'off\')">연결 끊기</button></div>';
+}
+setInterval(function () { if (!document.hidden && csMe && csMe.key) csLoad(); }, 60000);
+document.addEventListener('visibilitychange', function () { if (!document.hidden && csMe && csMe.key) csLoad(); });
+/*/card-sms*/
 /* ---------- 모달 ---------- */
 function openModal(html) { $('mbox').innerHTML = html; $('modal').className = 'modal'; }
 function closeModal() { $('modal').className = 'modal hide'; }
